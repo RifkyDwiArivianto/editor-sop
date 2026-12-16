@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 3,
+  "id": "tpl-iso-capa",
+  "status": "draft",
+  "meta": {
+    "logo": "",
+    "organization": "PT Nusantara Presisi Manufaktur",
+    "address": "Kawasan Industri Jababeka Blok C-12, Cikarang, Jawa Barat",
+    "unit": "Departemen Penjaminan Mutu (QA)",
+    "title": "Penanganan Ketidaksesuaian Produk dan Tindakan Korektif (CAPA)",
+    "purpose": "Menetapkan tata cara yang seragam dan terukur dalam mengidentifikasi, mengisolasi, menganalisis akar masalah, serta menetapkan tindakan korektif dan preventif (CAPA) atas ketidaksesuaian produk sesuai klausul ISO 9001.",
+    "scope": "Berlaku untuk seluruh temuan produk tidak sesuai (non-conforming product) pada proses inspeksi masuk, proses produksi, maupun keluhan pelanggan sebelum produk diserahkan atau dioperasikan.",
+    "number": "SOP-QA-014",
+    "version": "1.0",
+    "createdAt": "2026-12-12",
+    "revisedAt": "2026-12-12",
+    "effectiveAt": "2026-12-15",
+    "reviewAt": "2027-12-15",
+    "legalBasis": "1. Standar Internasional ISO 9001:2015 Klausul 8.7 (Pengendalian Output yang Tidak Sesuai) dan Klausul 10.2 (Ketidaksesuaian dan Tindakan Korektif).\n2. Kebijakan Mutu Perusahaan tentang Pengendalian Produk Tidak Sesuai dan Kesiapan Audit Internal.",
+    "qualifications": "Pelaksana:\n- Inspektur QC: Memahami standar keberterimaan produk dan alat ukur kalibrasi\n- Insinyur QA: Mampu melakukan analisis akar masalah (5-Why / Fishbone) dan verifikasi CAPA\n- Manajer Mutu: Berwenang menyetujui disposisi khusus dan penutupan CAPA",
+    "relations": "- SOP-PC-003 Pengendalian Bahan Baku & Gudang\n- SOP-PR-008 Pengendalian Proses Produksi\n- SOP-DC-001 Pengendalian Dokumen & Rekaman Mutu",
+    "equipment": "Formulir Laporan Ketidaksesuaian (NCR), label karantina merah, area karantina terkunci, perangkat lunak pencatatan mutu, dan perangkat ukur terkalibrasi.",
+    "warning": "- Dilarang memindahkan produk berlabel karantina ke jalur pengiriman tanpa disposisi resmi yang disetujui\n- Setiap tindakan korektif wajib diverifikasi efektivitasnya sebelum tiket CAPA ditutup\n- Catat seluruh bukti pengujian ulang pada rekaman audit yang dapat ditelusuri",
+    "recording": "NCR Logbook, CAPA Register, dan Berita Acara Disposisi Mutu disimpan oleh Departemen QA selama minimal 5 tahun.",
+    "recordingRecords": [
+      {
+        "id": "rec-ncr-log",
+        "name": "Log Ketidaksesuaian & Karantina (NCR Log)",
+        "responsible": "Inspektur QC",
+        "location": "Server Mutu / Folder QA-NCR",
+        "retention": "5 tahun"
+      },
+      {
+        "id": "rec-capa-reg",
+        "name": "Register Tindakan Korektif & Preventif (CAPA)",
+        "responsible": "Insinyur QA",
+        "location": "Sistem Kendali Mutu Terpusat",
+        "retention": "5 tahun"
+      },
+      {
+        "id": "rec-disposisi",
+        "name": "Berita Acara Disposisi Mutu",
+        "responsible": "Manajer Mutu",
+        "location": "Arsip Departemen QA",
+        "retention": "5 tahun"
+      }
+    ],
+    "preparedByTitle": "Quality Assurance Engineer",
+    "preparedByName": "Rifky Dwi Arivianto",
+    "approvedByTitle": "Manajer Mutu",
+    "approvedByName": "Hendra Wijaya"
+  },
+  "approval": {},
+  "revisions": [
+    {
+      "version": "1.0",
+      "date": "2026-12-12",
+      "description": "Penetapan awal prosedur penanganan ketidaksesuaian dan CAPA.",
+      "createdBy": "Rifky Dwi Arivianto",
+      "approvedBy": ""
+    }
+  ],
+  "distribution": [
+    {
+      "unit": "Manajer Mutu",
+      "form": "cetak"
+    },
+    {
+      "unit": "Departemen Penjaminan Mutu (QA)",
+      "form": "cetak"
+    },
+    {
+      "unit": "Departemen Produksi",
+      "form": "elektronik"
+    },
+    {
+      "unit": "Departemen Pengadaan dan Gudang",
+      "form": "elektronik"
+    }
+  ],
+  "definitions": [
+    {
+      "term": "Ketidaksesuaian (NCR)",
+      "meaning": "Kondisi produk atau proses yang tidak memenuhi persyaratan yang ditetapkan."
+    },
+    {
+      "term": "CAPA",
+      "meaning": "Corrective and Preventive Action: tindakan menghilangkan penyebab ketidaksesuaian dan mencegah terulangnya."
+    },
+    {
+      "term": "Karantina",
+      "meaning": "Isolasi produk tidak sesuai agar tidak terpakai atau terkirim sebelum ada disposisi."
+    },
+    {
+      "term": "Disposisi",
+      "meaning": "Keputusan resmi atas produk tidak sesuai: rework, terima bersyarat, retur, atau musnahkan."
+    },
+    {
+      "term": "Akar masalah",
+      "meaning": "Penyebab mendasar yang bila dihilangkan mencegah ketidaksesuaian terulang."
+    }
+  ],
+  "relatedDocs": [
+    {
+      "id": "rd1",
+      "code": "F-QA-014/01",
+      "name": "Laporan Ketidaksesuaian (NCR)"
+    },
+    {
+      "id": "rd2",
+      "code": "F-QA-014/02",
+      "name": "Formulir Tindakan Korektif dan Preventif (CAPA)"
+    },
+    {
+      "id": "rd3",
+      "code": "F-QA-014/03",
+      "name": "Berita Acara Disposisi Mutu"
+    }
+  ],
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Inspektur QC"
+    },
+    {
+      "id": "a2",
+      "name": "Insinyur QA"
+    },
+    {
+      "id": "a3",
+      "name": "Manajer Mutu"
+    },
+    {
+      "id": "a4",
+      "name": "Supervisor Produksi"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "type": "start",
+      "text": "Mulai: ditemukan produk tidak sesuai saat inspeksi masuk, inspeksi proses, atau keluhan pelanggan.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s2"
+        }
+      ],
+      "label": "Mulai"
+    },
+    {
+      "id": "s2",
+      "type": "process",
+      "text": "Mengidentifikasi produk tidak sesuai, memasang label karantina merah, dan memindahkannya ke area karantina terkunci.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s3"
+        }
+      ],
+      "label": "Karantina produk",
+      "completeness": "Label karantina, data lot",
+      "duration": "30 menit",
+      "output": "Produk terisolasi",
+      "note": "Dilarang masuk jalur pengiriman",
+      "controlPoint": true
+    },
+    {
+      "id": "s3",
+      "type": "document",
+      "text": "Menerbitkan Laporan Ketidaksesuaian (NCR) dan mencatatnya pada NCR Log.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s4"
+        }
+      ],
+      "label": "Terbitkan NCR",
+      "completeness": "Foto temuan, hasil ukur",
+      "duration": "30 menit",
+      "output": "NCR tercatat",
+      "relatedDocIds": [
+        "rd1"
+      ]
+    },
+    {
+      "id": "s4",
+      "type": "process",
+      "text": "Mengevaluasi tingkat keparahan dan menganalisis akar masalah dengan metode 5-Why atau Fishbone.",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s5"
+        }
+      ],
+      "label": "Analisis akar masalah",
+      "completeness": "NCR, data proses",
+      "duration": "2 hari kerja",
+      "output": "Laporan akar masalah"
+    },
+    {
+      "id": "s5",
+      "type": "decision",
+      "text": "Memutuskan disposisi: apakah produk dapat dipulihkan (rework) atau diterima dengan disposisi khusus?",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s6",
+          "label": "Ya"
+        },
+        {
+          "to": "s7",
+          "label": "Tidak"
+        }
+      ],
+      "label": "Dapat dipulihkan?",
+      "duration": "1 hari kerja",
+      "output": "Keputusan disposisi",
+      "controlPoint": true
+    },
+    {
+      "id": "s6",
+      "type": "process",
+      "text": "Melaksanakan rework atau disposisi khusus sesuai keputusan, lalu menyerahkan kembali produk ke QC.",
+      "actorId": "a4",
+      "next": [
+        {
+          "to": "s8"
+        }
+      ],
+      "label": "Rework / disposisi",
+      "completeness": "Instruksi rework",
+      "duration": "2 hari kerja",
+      "output": "Produk siap diinspeksi ulang",
+      "relatedDocIds": [
+        "rd3"
+      ]
+    },
+    {
+      "id": "s7",
+      "type": "process",
+      "text": "Memusnahkan produk atau mengembalikannya kepada pemasok, serta mencatat Berita Acara Disposisi Mutu.",
+      "actorId": "a4",
+      "next": [
+        {
+          "to": "s9"
+        }
+      ],
+      "label": "Musnahkan / retur",
+      "completeness": "Persetujuan disposisi",
+      "duration": "2 hari kerja",
+      "output": "Berita acara disposisi",
+      "relatedDocIds": [
+        "rd3"
+      ]
+    },
+    {
+      "id": "s8",
+      "type": "decision",
+      "text": "Menginspeksi ulang produk: apakah hasil sesuai standar keberterimaan?",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s9",
+          "label": "Ya"
+        },
+        {
+          "to": "s6",
+          "label": "Tidak"
+        }
+      ],
+      "label": "Lolos inspeksi ulang?",
+      "duration": "1 hari kerja",
+      "output": "Hasil inspeksi ulang",
+      "controlPoint": true
+    },
+    {
+      "id": "s9",
+      "type": "document",
+      "text": "Menetapkan tindakan korektif dan preventif (CAPA) beserta penanggung jawab dan tenggat waktu.",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s10"
+        }
+      ],
+      "label": "Tetapkan CAPA",
+      "completeness": "Laporan akar masalah",
+      "duration": "1 hari kerja",
+      "output": "Rencana CAPA",
+      "relatedDocIds": [
+        "rd2"
+      ],
+      "controlPoint": true
+    },
+    {
+      "id": "s10",
+      "type": "process",
+      "text": "Melaksanakan tindakan CAPA sesuai rencana dan melampirkan bukti pelaksanaan.",
+      "actorId": "a4",
+      "next": [
+        {
+          "to": "s11"
+        }
+      ],
+      "label": "Laksanakan CAPA",
+      "completeness": "Rencana CAPA",
+      "duration": "14 hari kerja",
+      "output": "Bukti pelaksanaan"
+    },
+    {
+      "id": "s11",
+      "type": "decision",
+      "text": "Memverifikasi efektivitas: apakah tindakan CAPA efektif dan temuan tidak berulang?",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s12",
+          "label": "Ya"
+        },
+        {
+          "to": "s9",
+          "label": "Tidak"
+        }
+      ],
+      "label": "CAPA efektif?",
+      "duration": "3 hari kerja",
+      "output": "Hasil verifikasi efektivitas",
+      "controlPoint": true
+    },
+    {
+      "id": "s12",
+      "type": "document",
+      "text": "Menyetujui penutupan CAPA dan memperbarui CAPA Register.",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s13"
+        }
+      ],
+      "label": "Tutup CAPA",
+      "completeness": "Hasil verifikasi",
+      "duration": "1 hari kerja",
+      "output": "CAPA ditutup",
+      "relatedDocIds": [
+        "rd2"
+      ],
+      "controlPoint": true
+    },
+    {
+      "id": "s13",
+      "type": "end",
+      "text": "Selesai: NCR dan CAPA ditutup, rekaman diarsipkan.",
+      "actorId": "a3",
+      "next": [],
+      "label": "Selesai"
+    }
+  ]
+}

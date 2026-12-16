@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 3,
+  "id": "template-surat-masuk",
+  "meta": {
+    "logo": "",
+    "organization": "PT Nusantara Mitra Sejahtera",
+    "address": "Jl. Contoh Raya No. 12, Jakarta Selatan 12000 · Telp. (021) 5550 0100 · sekretariat@nusantaramitra.example",
+    "unit": "Divisi Administrasi · Bagian Kesekretariatan",
+    "title": "Penanganan Surat Masuk",
+    "purpose": "Memastikan setiap surat masuk diterima, dicatat, diteruskan kepada unit yang berwenang, dan diarsipkan secara tertib, tepat waktu, serta dapat ditelusuri.",
+    "scope": "Berlaku untuk seluruh surat resmi yang masuk ke perusahaan melalui kurir, pos, maupun surel resmi, sejak diterima Bagian Kesekretariatan sampai diarsipkan. Surat berklasifikasi rahasia dan surat pribadi tidak termasuk dan ditangani sesuai ketentuan tersendiri.",
+    "number": "SOP/SEK/002/2026",
+    "version": "1.0",
+    "createdAt": "2026-12-10",
+    "revisedAt": "",
+    "effectiveAt": "2026-12-14",
+    "reviewAt": "2027-12-14",
+    "legalBasis": "Undang-Undang Nomor 43 Tahun 2009 tentang Kearsipan.\nPeraturan Pemerintah Nomor 28 Tahun 2012 tentang Pelaksanaan UU Nomor 43 Tahun 2009 tentang Kearsipan.\nUndang-Undang Nomor 11 Tahun 2008 tentang Informasi dan Transaksi Elektronik beserta perubahannya.\nPedoman Tata Naskah Perusahaan Nomor PED/ADM/001/2025.",
+    "qualifications": "Petugas persuratan\n- Pendidikan minimal SMA/sederajat.\n- Memahami tata naskah dan klasifikasi surat.\n- Terampil mengoperasikan aplikasi persuratan dan pemindai.\nManager dan Direktur\n- Pejabat yang berwenang memberikan disposisi sesuai kewenangan jabatannya.",
+    "relations": "SOP/SEK/001/2026 Pengelolaan Arsip Aktif dan Inaktif.\nSOP/SEK/003/2026 Penanganan Surat Keluar.",
+    "equipment": "Komputer dengan aplikasi persuratan, pemindai dokumen, stempel agenda dan stempel tanggal terima, lembar disposisi, map pengantar, dan lemari arsip.",
+    "warning": "Surat yang tidak dicatat berisiko hilang atau terlambat ditindaklanjuti.\nSurat bersifat segera atau kilat wajib didahulukan dari surat biasa.\nPetugas dilarang membuka surat bertanda “Rahasia” atau “Pribadi”; surat diteruskan dalam keadaan tersegel.\nSurat yang tidak ditujukan kepada perusahaan atau tidak lengkap dikembalikan kepada pengirim dan dicatat.",
+    "recording": "",
+    "recordingRecords": [
+      {
+        "id": "rec1",
+        "name": "Buku agenda surat masuk",
+        "responsible": "Petugas persuratan",
+        "location": "Aplikasi persuratan",
+        "retention": "5 tahun"
+      },
+      {
+        "id": "rec2",
+        "name": "Lembar disposisi",
+        "responsible": "Petugas persuratan",
+        "location": "Berkas surat, lemari arsip aktif",
+        "retention": "Mengikuti surat"
+      },
+      {
+        "id": "rec3",
+        "name": "Tanda terima distribusi",
+        "responsible": "Petugas persuratan",
+        "location": "Map tanda terima",
+        "retention": "2 tahun"
+      }
+    ],
+    "preparedByTitle": "",
+    "preparedByName": "",
+    "approvedByTitle": "",
+    "approvedByName": ""
+  },
+  "status": "published",
+  "approval": {
+    "owner": {
+      "name": "Rina Maharani",
+      "title": "SPV Kesekretariatan"
+    },
+    "reviewer": {
+      "name": "Hendra Wijaya",
+      "title": "Manager Kesekretariatan"
+    },
+    "approver": {
+      "name": "Bambang Prasetyo",
+      "title": "Direktur"
+    }
+  },
+  "revisions": [
+    {
+      "version": "1.0",
+      "date": "2026-12-11",
+      "description": "Penetapan awal prosedur penanganan surat masuk.",
+      "createdBy": "Rina Maharani",
+      "approvedBy": ""
+    }
+  ],
+  "distribution": [
+    {
+      "unit": "Direktur",
+      "form": "cetak"
+    },
+    {
+      "unit": "Manager Kesekretariatan",
+      "form": "cetak"
+    },
+    {
+      "unit": "SPV Kesekretariatan (petugas persuratan)",
+      "form": "cetak"
+    },
+    {
+      "unit": "Seluruh unit kerja",
+      "form": "elektronik"
+    }
+  ],
+  "definitions": [
+    {
+      "term": "Surat masuk",
+      "meaning": "Surat resmi dari pihak luar yang diterima perusahaan."
+    },
+    {
+      "term": "Disposisi",
+      "meaning": "Arahan tertulis pimpinan atas suatu surat, berisi tujuan, tindak lanjut, dan batas waktu."
+    },
+    {
+      "term": "Buku agenda",
+      "meaning": "Catatan seluruh surat masuk berdasarkan nomor agenda dan tanggal terima."
+    },
+    {
+      "term": "Tanda terima",
+      "meaning": "Bukti serah-terima surat dari petugas kepada unit tujuan."
+    }
+  ],
+  "relatedDocs": [
+    {
+      "id": "rd1",
+      "code": "F-SEK-001",
+      "name": "Lembar Disposisi"
+    },
+    {
+      "id": "rd2",
+      "code": "F-SEK-002",
+      "name": "Tanda Terima Surat"
+    },
+    {
+      "id": "rd3",
+      "code": "F-SEK-003",
+      "name": "Buku Agenda Surat Masuk"
+    }
+  ],
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Petugas Persuratan"
+    },
+    {
+      "id": "a2",
+      "name": "Manager Kesekretariatan"
+    },
+    {
+      "id": "a3",
+      "name": "Direktur"
+    },
+    {
+      "id": "a4",
+      "name": "Unit Tujuan"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "type": "start",
+      "text": "Mulai: surat diterima dari kurir, pos, atau surel resmi.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s2"
+        }
+      ],
+      "label": "Mulai"
+    },
+    {
+      "id": "s2",
+      "type": "process",
+      "text": "Menerima surat dan memeriksa kelengkapan, alamat tujuan, serta tanda tangan pengirim.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s3"
+        }
+      ],
+      "label": "Terima dan periksa surat",
+      "completeness": "Surat asli, lampiran",
+      "duration": "5 menit",
+      "output": "Surat terverifikasi",
+      "note": "Tidak sesuai: dikembalikan"
+    },
+    {
+      "id": "s3",
+      "type": "process",
+      "text": "Meregistrasi surat: stempel agenda, nomor agenda, input aplikasi, dan lembar disposisi.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s4"
+        }
+      ],
+      "label": "Registrasi surat",
+      "completeness": "Stempel, F-SEK-001",
+      "duration": "10 menit",
+      "output": "Surat teregistrasi",
+      "note": "Surat segera didahulukan"
+    },
+    {
+      "id": "s4",
+      "type": "decision",
+      "text": "Menelaah isi dan sifat surat, lalu menentukan perlu tidaknya arahan Direktur.",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s5",
+          "label": "Ya"
+        },
+        {
+          "to": "s6",
+          "label": "Tidak"
+        }
+      ],
+      "label": "Perlu arahan Direktur?",
+      "completeness": "Surat, lembar disposisi",
+      "duration": "30 menit",
+      "output": "Jalur disposisi",
+      "note": "Ya: surat strategis atau lintas unit",
+      "controlPoint": true
+    },
+    {
+      "id": "s5",
+      "type": "process",
+      "text": "Memberikan arahan dan disposisi atas surat strategis atau lintas unit.",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s6"
+        }
+      ],
+      "label": "Beri arahan dan disposisi",
+      "completeness": "Surat, lembar disposisi",
+      "duration": "1 hari kerja",
+      "output": "Disposisi Direktur"
+    },
+    {
+      "id": "s6",
+      "type": "process",
+      "text": "Menetapkan disposisi akhir: unit tujuan, tindak lanjut, dan batas waktu penyelesaian.",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s7"
+        }
+      ],
+      "label": "Tetapkan disposisi akhir",
+      "completeness": "Lembar disposisi",
+      "duration": "30 menit",
+      "output": "Disposisi final"
+    },
+    {
+      "id": "s7",
+      "type": "process",
+      "text": "Mendistribusikan surat asli beserta disposisi ke unit tujuan dan meminta tanda terima.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s8"
+        }
+      ],
+      "label": "Distribusi surat",
+      "completeness": "Surat, disposisi, F-SEK-002",
+      "duration": "1 jam",
+      "output": "Tanda terima",
+      "note": "Surat segera diantar langsung",
+      "controlPoint": true
+    },
+    {
+      "id": "s8",
+      "type": "process",
+      "text": "Menerima surat, menandatangani tanda terima, dan menindaklanjuti sesuai disposisi.",
+      "actorId": "a4",
+      "next": [
+        {
+          "to": "s9"
+        }
+      ],
+      "label": "Terima dan tindak lanjuti",
+      "completeness": "Tanda terima",
+      "duration": "Sesuai disposisi",
+      "output": "Tindak lanjut surat"
+    },
+    {
+      "id": "s9",
+      "type": "process",
+      "text": "Memindai surat dan disposisi, memperbarui status di aplikasi, lalu mengarsipkan salinan.",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s10"
+        }
+      ],
+      "label": "Pindai dan arsipkan",
+      "completeness": "Surat, disposisi, tanda terima",
+      "duration": "1 hari kerja",
+      "output": "Arsip surat masuk",
+      "note": "Retensi sesuai ketentuan"
+    },
+    {
+      "id": "s10",
+      "type": "end",
+      "text": "Selesai.",
+      "actorId": "a1",
+      "next": [],
+      "label": "Selesai"
+    }
+  ]
+}

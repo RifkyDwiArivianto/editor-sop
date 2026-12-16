@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "id": "template-peminjaman-alat-lab",
+  "meta": {
+    "organization": "",
+    "unit": "",
+    "title": "Peminjaman Alat Laboratorium",
+    "number": "",
+    "version": "1.0",
+    "createdAt": "",
+    "revisedAt": "",
+    "legalBasis": "",
+    "qualifications": "",
+    "relations": "",
+    "equipment": "Formulir peminjaman, buku peminjaman, daftar inventaris alat.",
+    "warning": "",
+    "recording": "",
+    "preparedByTitle": "",
+    "preparedByName": "",
+    "approvedByTitle": "",
+    "approvedByName": ""
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Peminjam"
+    },
+    {
+      "id": "a2",
+      "name": "Laboran"
+    },
+    {
+      "id": "a3",
+      "name": "Kepala laboratorium"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "type": "start",
+      "text": "Mulai",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s2"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "process",
+      "text": "Mengisi formulir peminjaman alat",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s3"
+        }
+      ],
+      "completeness": "Formulir, kartu identitas",
+      "duration": "10 menit",
+      "output": "Formulir terisi"
+    },
+    {
+      "id": "s3",
+      "type": "process",
+      "text": "Memeriksa ketersediaan alat",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s4"
+        }
+      ],
+      "completeness": "Daftar inventaris",
+      "duration": "5 menit",
+      "output": "Status ketersediaan"
+    },
+    {
+      "id": "s4",
+      "type": "decision",
+      "text": "Alat tersedia?",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s5",
+          "label": "Ya"
+        },
+        {
+          "to": "s10",
+          "label": "Tidak"
+        }
+      ],
+      "duration": "5 menit"
+    },
+    {
+      "id": "s5",
+      "type": "process",
+      "text": "Menyetujui peminjaman",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s6"
+        }
+      ],
+      "completeness": "Formulir terisi",
+      "duration": "1 hari",
+      "output": "Persetujuan"
+    },
+    {
+      "id": "s6",
+      "type": "process",
+      "text": "Menyerahkan alat dan mencatat di buku peminjaman",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s7"
+        }
+      ],
+      "completeness": "Buku peminjaman",
+      "duration": "10 menit",
+      "output": "Alat diserahkan",
+      "note": "Catat kondisi alat saat diserahkan"
+    },
+    {
+      "id": "s7",
+      "type": "process",
+      "text": "Menggunakan alat sesuai keperluan",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s8"
+        }
+      ],
+      "duration": "10 menit"
+    },
+    {
+      "id": "s8",
+      "type": "process",
+      "text": "Mengembalikan alat",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s9"
+        }
+      ],
+      "completeness": "Alat, buku peminjaman",
+      "duration": "10 menit",
+      "output": "Alat dikembalikan"
+    },
+    {
+      "id": "s9",
+      "type": "process",
+      "text": "Memeriksa kondisi alat dan menutup catatan peminjaman",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s11"
+        }
+      ],
+      "completeness": "Buku peminjaman",
+      "duration": "10 menit",
+      "output": "Catatan peminjaman selesai"
+    },
+    {
+      "id": "s10",
+      "type": "end",
+      "text": "Peminjaman tidak dapat dilayani",
+      "actorId": "a1",
+      "next": []
+    },
+    {
+      "id": "s11",
+      "type": "end",
+      "text": "Selesai",
+      "actorId": "a1",
+      "next": []
+    }
+  ]
+}

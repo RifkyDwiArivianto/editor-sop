@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "id": "template-surat-desa",
+  "meta": {
+    "organization": "",
+    "unit": "",
+    "title": "Pelayanan Surat Keterangan Domisili",
+    "number": "",
+    "version": "1.0",
+    "createdAt": "",
+    "revisedAt": "",
+    "legalBasis": "",
+    "qualifications": "",
+    "relations": "Contoh isian. Sesuaikan dengan SOP lain yang berkaitan di instansi Anda.",
+    "equipment": "",
+    "warning": "",
+    "recording": "",
+    "preparedByTitle": "",
+    "preparedByName": "",
+    "approvedByTitle": "",
+    "approvedByName": ""
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Pemohon"
+    },
+    {
+      "id": "a2",
+      "name": "Petugas pelayanan"
+    },
+    {
+      "id": "a3",
+      "name": "Sekretaris desa"
+    },
+    {
+      "id": "a4",
+      "name": "Kepala desa"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "type": "start",
+      "text": "Mulai",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s2"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "process",
+      "text": "Mengajukan permohonan dan melampirkan persyaratan",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s3"
+        }
+      ],
+      "completeness": "Formulir permohonan, fotokopi KTP dan KK",
+      "duration": "10 menit",
+      "output": "Berkas permohonan"
+    },
+    {
+      "id": "s3",
+      "type": "process",
+      "text": "Memeriksa kelengkapan berkas",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s4"
+        }
+      ],
+      "completeness": "Berkas permohonan",
+      "duration": "5 menit",
+      "output": "Berkas terperiksa"
+    },
+    {
+      "id": "s4",
+      "type": "decision",
+      "text": "Berkas lengkap?",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s5",
+          "label": "Ya"
+        },
+        {
+          "to": "s2",
+          "label": "Tidak"
+        }
+      ],
+      "duration": "5 menit"
+    },
+    {
+      "id": "s5",
+      "type": "process",
+      "text": "Mencatat di buku register dan menyiapkan konsep surat",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s6"
+        }
+      ],
+      "completeness": "Buku register",
+      "duration": "15 menit",
+      "output": "Konsep surat"
+    },
+    {
+      "id": "s6",
+      "type": "process",
+      "text": "Memeriksa konsep surat",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s7"
+        }
+      ],
+      "completeness": "Konsep surat",
+      "duration": "10 menit",
+      "output": "Konsep terperiksa"
+    },
+    {
+      "id": "s7",
+      "type": "process",
+      "text": "Menandatangani surat keterangan",
+      "actorId": "a4",
+      "next": [
+        {
+          "to": "s8"
+        }
+      ],
+      "completeness": "Konsep terperiksa",
+      "duration": "10 menit",
+      "output": "Surat bertanda tangan"
+    },
+    {
+      "id": "s8",
+      "type": "document",
+      "text": "Surat keterangan domisili",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s9"
+        }
+      ],
+      "output": "Surat keterangan"
+    },
+    {
+      "id": "s9",
+      "type": "process",
+      "text": "Menyerahkan surat kepada pemohon",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s10"
+        }
+      ],
+      "completeness": "Surat keterangan",
+      "duration": "5 menit",
+      "output": "Tanda terima"
+    },
+    {
+      "id": "s10",
+      "type": "end",
+      "text": "Selesai",
+      "actorId": "a1",
+      "next": []
+    }
+  ]
+}

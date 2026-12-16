@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "id": "template-pendaftaran-pasien",
+  "meta": {
+    "organization": "",
+    "unit": "",
+    "title": "Pendaftaran Pasien Rawat Jalan",
+    "number": "",
+    "version": "1.0",
+    "createdAt": "",
+    "revisedAt": "",
+    "legalBasis": "",
+    "qualifications": "",
+    "relations": "",
+    "equipment": "",
+    "warning": "",
+    "recording": "Pendaftaran dicatat di sistem atau buku register pendaftaran.",
+    "preparedByTitle": "",
+    "preparedByName": "",
+    "approvedByTitle": "",
+    "approvedByName": ""
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Pasien"
+    },
+    {
+      "id": "a2",
+      "name": "Petugas pendaftaran"
+    },
+    {
+      "id": "a3",
+      "name": "Perawat poli"
+    }
+  ],
+  "steps": [
+    {
+      "id": "s1",
+      "type": "start",
+      "text": "Mulai",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s2"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "process",
+      "text": "Datang dan mengambil nomor antrean",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s3"
+        }
+      ],
+      "output": "Nomor antrean",
+      "duration": "10 menit"
+    },
+    {
+      "id": "s3",
+      "type": "decision",
+      "text": "Pasien lama?",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s4",
+          "label": "Ya"
+        },
+        {
+          "to": "s5",
+          "label": "Tidak"
+        }
+      ],
+      "duration": "5 menit"
+    },
+    {
+      "id": "s4",
+      "type": "process",
+      "text": "Menunjukkan kartu berobat",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s6"
+        }
+      ],
+      "completeness": "Kartu berobat",
+      "duration": "2 menit"
+    },
+    {
+      "id": "s5",
+      "type": "process",
+      "text": "Mengisi formulir data pasien baru",
+      "actorId": "a1",
+      "next": [
+        {
+          "to": "s6"
+        }
+      ],
+      "completeness": "Kartu identitas",
+      "duration": "10 menit",
+      "output": "Formulir terisi"
+    },
+    {
+      "id": "s6",
+      "type": "process",
+      "text": "Memeriksa identitas dan data pasien",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s7"
+        }
+      ],
+      "completeness": "Kartu berobat atau formulir",
+      "duration": "5 menit",
+      "output": "Data terverifikasi"
+    },
+    {
+      "id": "s7",
+      "type": "process",
+      "text": "Membuka atau menyiapkan rekam medis",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s8"
+        }
+      ],
+      "duration": "10 menit",
+      "output": "Rekam medis",
+      "note": "Jaga kerahasiaan rekam medis"
+    },
+    {
+      "id": "s8",
+      "type": "document",
+      "text": "Rekam medis diteruskan ke poli",
+      "actorId": "a2",
+      "next": [
+        {
+          "to": "s9"
+        }
+      ]
+    },
+    {
+      "id": "s9",
+      "type": "process",
+      "text": "Memanggil pasien dan memulai pemeriksaan",
+      "actorId": "a3",
+      "next": [
+        {
+          "to": "s10"
+        }
+      ],
+      "completeness": "Rekam medis",
+      "output": "Pasien siap diperiksa",
+      "duration": "10 menit"
+    },
+    {
+      "id": "s10",
+      "type": "end",
+      "text": "Selesai",
+      "actorId": "a3",
+      "next": []
+    }
+  ]
+}
