@@ -23,8 +23,9 @@ import DocumentRail, { type RailTab } from "../preview/DocumentRail";
 import Panduan from "./Panduan";
 import EditorSidebar, { WORKSPACE_TABS, type SideTab, type WorkspaceTab } from "./EditorSidebar";
 import EditorPopovers, { type ActiveOverlay } from "./EditorPopovers";
-import { IconChevron, IconFolder, IconSliders } from "./icons";
+import { IconChevron, IconClose, IconFolder, IconLock, IconSliders } from "./icons";
 import { useEditorDoc } from "./useEditorDoc";
+import { ToastHost } from "./toast";
 import { useDocHandlers, type Notice } from "./useDocHandlers";
 
 const scrollBehavior = (): ScrollBehavior =>
@@ -47,8 +48,11 @@ export default function EditorShell({ id }: { id: string }) {
   const [railTab, setRailTab] = useState<RailTab>("kelengkapan");
   const [showGuide, setShowGuide] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [userChoseSidebar, setUserChoseSidebar] = useState(false);
+  const [narrow1600, setNarrow1600] = useState(false);
   const [overlay, setOverlay] = useState<ActiveOverlay>(null);
   const [mobileReadOnly, setMobileReadOnly] = useState(false);
+  const [activeField, setActiveField] = useState<string | null>(null);
 
   const { workspace, workspaceRef, commit, replaceSop, runApproval, prefs, updatePrefs, loadError, saveError } = useEditorDoc(id, account, sessionReady);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -99,31 +103,27 @@ export default function EditorShell({ id }: { id: string }) {
     return () => media.removeEventListener("change", update);
   }, []);
 
-  const tabIssues = useMemo(() => {
+  const tabIssueList = useMemo(() => {
     const identityIssues = issues.filter((i) => i.field && ["organization", "unit", "title", "number", "version", "createdAt", "effectiveAt", "reviewAt", "revisedAt"].includes(i.field));
     const basisIssues = issues.filter((i) => i.section === "dasar" || (i.field && !identityIssues.includes(i)));
     const approvalIssues = issues.filter((i) => i.section === "pengesahan");
     const procedureIssues = issues.filter((i) => i.stepId || i.section === "prosedur" || (!i.section && !i.field));
     return {
-      identitas: {
-        n: identityIssues.length,
-        error: identityIssues.some((i) => i.severity === "error"),
-      },
-      dasar: {
-        n: basisIssues.length,
-        error: basisIssues.some((i) => i.severity === "error"),
-      },
-      prosedur: {
-        n: procedureIssues.length,
-        error: procedureIssues.some((i) => i.severity === "error"),
-      },
-      pengesahan: {
-        n: approvalIssues.length,
-        error: approvalIssues.some((i) => i.severity === "error"),
-      },
-      pratinjau: { n: 0, error: false },
-    } as Record<WorkspaceTab, { n: number; error: boolean }>;
+      identitas: identityIssues,
+      dasar: basisIssues,
+      prosedur: procedureIssues,
+      pengesahan: approvalIssues,
+      pratinjau: [] as Issue[],
+    } as Record<WorkspaceTab, Issue[]>;
   }, [issues]);
+
+  const tabIssues = useMemo(() => {
+    const out = {} as Record<WorkspaceTab, { n: number; error: boolean }>;
+    (Object.keys(tabIssueList) as WorkspaceTab[]).forEach((k) => {
+      out[k] = { n: tabIssueList[k].length, error: tabIssueList[k].some((i) => i.severity === "error") };
+    });
+    return out;
+  }, [tabIssueList]);
 
   /* panduan singkat: otomatis tampil sekali pada pembukaan pertama */
   useEffect(() => {
@@ -141,24 +141,34 @@ export default function EditorShell({ id }: { id: string }) {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("sidebarCollapsed");
+      setUserChoseSidebar(saved !== null);
       setCollapsed(saved !== null ? saved === "1" : window.innerWidth < 1280);
     } catch {
       setCollapsed(window.innerWidth < 1280);
     }
   }, []);
 
+  /* aturan lebar: di Prosedur, layar < 1600px memakai rail sempit (kecuali pengguna sudah memilih sendiri) */
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 1599px)");
+    const update = () => setNarrow1600(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const sidebarCollapsed = userChoseSidebar ? collapsed : collapsed || (tab === "prosedur" && narrow1600);
+
   const toggleSidebar = useCallback(() => {
     setOverlay(null);
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem("sidebarCollapsed", next ? "1" : "0");
-      } catch {
-        /* abaikan bila penyimpanan browser dinonaktifkan */
-      }
-      return next;
-    });
-  }, []);
+    const next = !sidebarCollapsed;
+    setUserChoseSidebar(true);
+    setCollapsed(next);
+    try {
+      window.localStorage.setItem("sidebarCollapsed", next ? "1" : "0");
+    } catch {
+      /* abaikan bila penyimpanan browser dinonaktifkan */
+    }
+  }, [sidebarCollapsed]);
 
   const doPrint = useCallback(() => {
     setConfirmPrint(false);
@@ -206,6 +216,16 @@ export default function EditorShell({ id }: { id: string }) {
   const jumpDoc = useCallback((rt: RailTab) => {
     setTab("pratinjau");
     setRailTab(rt);
+  }, []);
+
+  /* bidang formulir yang difokus: kertas di samping mengikutinya */
+  useEffect(() => {
+    const onFocusIn = (e: FocusEvent) => {
+      const id = (e.target as HTMLElement | null)?.id;
+      if (id?.startsWith("meta-")) setActiveField(id.slice(5));
+    };
+    document.addEventListener("focusin", onFocusIn);
+    return () => document.removeEventListener("focusin", onFocusIn);
   }, []);
 
   /* pintasan keyboard global: Ctrl+B (sidebar), Esc (tutup popup), Ctrl+Z/Y (undo/redo), Ctrl+P (cetak) */
@@ -304,12 +324,13 @@ export default function EditorShell({ id }: { id: string }) {
     window.setTimeout(() => document.getElementById("rejection-reason")?.scrollIntoView({ block: "center", behavior: scrollBehavior() }), 80);
   };
   const showSplit = splitView && tab !== "pratinjau";
+  const flowBeside = splitView && tab === "prosedur";
   const visibleWorkspace = useMemo(() => (account ? workspaceForAccount(workspace, account) : workspace), [account, workspace]);
 
   if (loadError) {
     return (
       <main className="mx-auto max-w-xl p-8">
-        <h1 className="serif text-2xl font-semibold">SOP ini tidak bisa dibuka</h1>
+        <h1 className="text-2xl font-semibold">SOP ini tidak bisa dibuka</h1>
         <p role="alert" className="mt-3 text-danger">
           {loadError}
         </p>
@@ -346,7 +367,7 @@ export default function EditorShell({ id }: { id: string }) {
         issues={issues}
         doc={docRecord}
         prefs={prefs}
-        collapsed={collapsed}
+        collapsed={sidebarCollapsed}
         onToggleCollapse={toggleSidebar}
         sideTab={sideTab}
         onSideTab={setSideTab}
@@ -376,7 +397,7 @@ export default function EditorShell({ id }: { id: string }) {
             <button
               ref={filesBtnRef}
               type="button"
-              className="btn min-h-9 border-0 bg-[#e6edfd] px-2.5 text-sm text-ink hover:bg-[#d5e0fb]"
+              className="btn min-h-9 border-0 bg-action-soft px-2.5 text-sm text-ink hover:bg-head"
               onClick={() => setOverlay((o) => (o === "files" ? null : "files"))}
               aria-expanded={overlay === "files"}
             >
@@ -384,7 +405,7 @@ export default function EditorShell({ id }: { id: string }) {
               <span>Semua SOP</span>
               {waitingForMe.length > 0 && (
                 <span
-                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5b44e8] px-1 text-[10px] font-bold text-white"
+                  className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-action px-1 text-xs font-bold text-white"
                   title={`${waitingForMe.length} SOP menunggu keputusan Anda`}
                   aria-label={`${waitingForMe.length} SOP menunggu keputusan Anda`}
                 >
@@ -431,7 +452,14 @@ export default function EditorShell({ id }: { id: string }) {
             )}
             {access?.level === "explicit" && sop.status === "draft" && docRecord && account && docRecord.ownerId !== account.id && (
               <span className="hidden rounded-full bg-head px-2.5 py-1 text-xs text-muted md:inline-flex">
-                {myRole === "Dapat melihat" ? "🔒 Dibagikan · Hanya lihat" : `Dibagikan oleh ${docRecord.ownerName} · Bisa edit`}
+                {myRole === "Dapat melihat" ? (
+                  <span className="inline-flex items-center gap-1">
+                    <IconLock />
+                    Dibagikan · Hanya lihat
+                  </span>
+                ) : (
+                  `Dibagikan oleh ${docRecord.ownerName} · Bisa edit`
+                )}
               </span>
             )}
             {sop.status !== "draft" && (
@@ -442,19 +470,10 @@ export default function EditorShell({ id }: { id: string }) {
             )}
 
             <div className="flex shrink-0 items-center gap-2">
-              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                {(docRecord?.shares ?? [{ id: "self", initials: userInitials, name: "Anda", role: "Pemilik" }])
-                  .slice(0, 3)
-                  .map((sh) => (
-                    <span key={sh.id} className="sb-av" title={`${sh.name} (${sh.role})`}>
-                      {sh.initials}
-                    </span>
-                  ))}
-              </div>
 
               {canShare(docRecord, account) && (
                 <button type="button" className="btn min-h-9 px-3 text-sm" onClick={() => setOverlay("share")}>
-                  Tim &amp; Akses
+                  Tim &amp; Akses{docRecord ? ` · ${docRecord.shares.length} orang` : ""}
                 </button>
               )}
 
@@ -476,7 +495,7 @@ export default function EditorShell({ id }: { id: string }) {
               )}
               <button
                 type="button"
-                className={cx("btn min-h-9 px-3.5 text-sm", !isDecider && "btn-primary")}
+                className={cx("btn min-h-9 px-3.5 text-sm", tab === "pratinjau" && !isDecider && "btn-primary")}
                 onClick={tab === "pratinjau" ? printNow : () => setTab("pratinjau")}
                 title={tab === "pratinjau" ? "Cetak (Ctrl+P)" : "Buka pratinjau dokumen"}
               >
@@ -499,6 +518,8 @@ export default function EditorShell({ id }: { id: string }) {
           }}
         />
 
+        <ToastHost />
+
         {notice && (
           <div
             role={notice.kind === "error" ? "alert" : "status"}
@@ -509,7 +530,7 @@ export default function EditorShell({ id }: { id: string }) {
           >
             <p>{notice.text}</p>
             <button className="btn btn-icon shrink-0" aria-label="Tutup pesan" onClick={() => setNotice(null)}>
-              ×
+              <IconClose />
             </button>
           </div>
         )}
@@ -536,7 +557,7 @@ export default function EditorShell({ id }: { id: string }) {
           <div className="@container min-w-0">
           {tab === "prosedur" && (
             <div id="panel-prosedur" role="tabpanel" aria-labelledby="tab-prosedur">
-              <div className="no-print mb-4 flex gap-1 @min-[1024px]:hidden" role="group" aria-label="Tampilan">
+              <div className={cx("no-print mb-4 flex gap-1 @min-[1024px]:hidden", flowBeside && "hidden")} role="group" aria-label="Tampilan">
                 <button
                   className={cx("btn flex-1", view === "tabel" && "btn-primary")}
                   aria-pressed={view === "tabel"}
@@ -552,11 +573,11 @@ export default function EditorShell({ id }: { id: string }) {
                   Flowchart
                 </button>
               </div>
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-8 @min-[1024px]:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-                <div className={cx(view === "tabel" ? "block" : "hidden", "@min-[1024px]:block")}>
+              <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-8", !flowBeside && "@min-[1024px]:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]")}>
+                <div className={cx(view === "tabel" || flowBeside ? "block" : "hidden", "@min-[1024px]:block")}>
                   <StepsPanel sop={sop} selectedId={selectedId} onSelect={setSelectedId} readOnly={readOnly} />
                 </div>
-                <div className={cx(view === "diagram" ? "block" : "hidden", "@min-[1024px]:sticky @min-[1024px]:top-20 @min-[1024px]:block @min-[1024px]:self-start")}>
+                <div className={flowBeside ? "hidden" : cx(view === "diagram" ? "block" : "hidden", "@min-[1024px]:sticky @min-[1024px]:top-20 @min-[1024px]:block @min-[1024px]:self-start")}>
                   <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} />
                 </div>
               </div>
@@ -623,15 +644,32 @@ export default function EditorShell({ id }: { id: string }) {
             const idx = WORKSPACE_TABS.findIndex((t) => t.id === tab);
             const next = WORKSPACE_TABS[idx + 1];
             if (!next) return null;
-            const left = tabIssues[tab].n;
+            const list = tabIssueList[tab];
+            const must = list.filter((i) => i.severity === "error").length;
+            const hints = list.length - must;
+            const first = list.find((i) => i.severity === "error") ?? list[0];
+            const msg =
+              must > 0
+                ? `${must} bidang perlu diisi${hints > 0 ? ` · ${hints} disarankan` : ""}.`
+                : hints > 0
+                  ? `${hints} hal disarankan diperiksa. Tidak menghalangi pengajuan.`
+                  : "Halaman ini sudah lengkap.";
             return (
-              <nav aria-label="Langkah berikutnya" className="no-print mx-auto mt-8 flex max-w-[760px] flex-wrap items-center justify-between gap-3 border-t border-line pt-4 @min-[900px]:max-w-[1180px]">
+              <nav aria-label="Langkah berikutnya" className="no-print sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] z-20 mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-1 py-3 lg:bottom-0">
                 <p className="text-sm text-muted">
-                  {left > 0 ? `Halaman ini masih punya ${left} catatan. Anda tetap bisa lanjut dan kembali nanti.` : "Halaman ini sudah lengkap."}
+                  {msg}
+                  {first && (
+                    <>
+                      {" "}
+                      <button type="button" className="border-0 bg-transparent p-0 text-sm text-action underline" onClick={() => goToIssue(first)}>
+                        Isi sekarang
+                      </button>
+                    </>
+                  )}
                 </p>
                 <button
                   type="button"
-                  className={cx("btn", left === 0 && "btn-primary")}
+                  className="btn btn-primary"
                   onClick={() => {
                     setTab(next.id);
                     window.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -645,23 +683,21 @@ export default function EditorShell({ id }: { id: string }) {
           </div>
           {showSplit && (
             <aside aria-label="Dokumen langsung" className="no-print sticky top-20 max-h-[calc(100vh-6rem)] min-w-0 overflow-auto rounded-xl bg-head p-3">
-              <DocumentPreview sop={sop} onFix={goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} />
+              {tab === "prosedur" ? (
+                <FlowchartPanel sop={sop} selectedId={selectedId} onSelect={selectFromChart} />
+              ) : (
+                <DocumentPreview sop={sop} onFix={goToField} ownerName={docRecord?.ownerName ?? account?.name ?? ""} printedBy={account?.name ?? ""} syncPage={tab === "dasar" ? "basis" : tab === "identitas" || tab === "pengesahan" ? "cover" : null} activeField={activeField} />
+              )}
             </aside>
           )}
         </main>
-
-        <footer className="no-print mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-4 py-4 text-sm text-muted sm:px-6">
-          <p className="min-w-0 flex-1 basis-80">
-            SOP disimpan di database. Simpan cadangan secara berkala lewat ekspor JSON.
-          </p>
-        </footer>
       </div>
 
       {showGuide && <Panduan onClose={() => setShowGuide(false)} />}
       <EditorPopovers
         overlay={overlay}
         onClose={() => setOverlay(null)}
-        collapsed={collapsed}
+        collapsed={sidebarCollapsed}
         filesAnchorRef={filesBtnRef}
         workspace={visibleWorkspace}
         currentSopId={id}

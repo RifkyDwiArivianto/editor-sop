@@ -26,6 +26,12 @@ function hasBasisContent(sop: Sop) {
     || sop.relatedDocs.some((d) => hasText(d.name) || hasText(d.code));
 }
 
+/** Kode dokumen seperti FRM/KEU/02 tidak boleh terpotong di tengah. */
+function NoBreakCodes({ text }: { text: string }) {
+  const parts = text.split(/([A-Z]{2,}(?:[/-][A-Z0-9.]+)+)/g);
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} style={{ whiteSpace: "nowrap" }}>{p}</span> : p))}</>;
+}
+
 function Lines({ items, field }: { items: Item[]; field: "completeness" | "duration" | "output" | "note" }) {
   const filled = items.filter((i) => hasText(i.s[field]));
   const multi = items.length > 1;
@@ -34,7 +40,7 @@ function Lines({ items, field }: { items: Item[]; field: "completeness" | "durat
       {filled.map((i) => (
         <div key={i.s.id} style={{ whiteSpace: "pre-line" }}>
           {multi ? `${i.n}. ` : ""}
-          {i.s[field]}
+          <NoBreakCodes text={i.s[field] ?? ""} />
         </div>
       ))}
     </>
@@ -66,7 +72,28 @@ function Uraian({ items, docCodeMap }: { items: Item[]; docCodeMap: Map<string, 
   );
 }
 
-export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy = "" }: { sop: Sop; onFix: (field: keyof SopMeta) => void; ownerName?: string; printedBy?: string }) {
+/** Label bagian di halaman Dasar SOP untuk tiap bidang formulir, dipakai menyorot bagian yang sedang diedit. */
+const BASIS_LABEL: Partial<Record<keyof SopMeta, string>> = {
+  purpose: "Tujuan",
+  scope: "Ruang lingkup",
+  legalBasis: "Dasar hukum / referensi",
+  qualifications: "Pelaksana & kualifikasi",
+  relations: "Keterkaitan antar unit / SOP",
+  equipment: "Peralatan dan perlengkapan",
+  warning: "Peringatan & pengendalian risiko",
+};
+
+/** Skala terkecil yang masih terbaca; di bawah lebar itu kertas digulir ke samping, bukan diperkecil lagi. */
+const MIN_SCALE = 0.7;
+const ZOOM_STEPS = [0.7, 0.85, 1, 1.2];
+
+export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy = "", syncPage = null, activeField = null }: {
+  sop: Sop; onFix: (field: keyof SopMeta) => void; ownerName?: string; printedBy?: string;
+  /** Halaman kertas yang diikuti saat pengguna mengedit: sampul (Identitas, Pengesahan) atau Dasar SOP. */
+  syncPage?: "cover" | "basis" | null;
+  /** Bidang formulir yang sedang difokus (id tanpa awalan "meta-"). */
+  activeField?: string | null;
+}) {
   const info = docInfo(sop);
   const { view, orient, pw, ph, fontPx, headH, cols } = info;
   const { show } = view;
@@ -83,7 +110,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
   const colsTpl = [cols.no, cols.uraian, cols.lanesTotal, ...(q ?? []), ...(cols.note ? [cols.note] : [])].map((v) => `${v}px`).join(" ");
   const tableW = cols.tableW;
 
-  const lopts = useMemo(() => ({ laneWidth: cols.lane, headerHeight: headH, compact: true, labeled: true, labelFontSize: 9, nodeWidth: Math.max(40, Math.min(112, cols.lane - 24)), minRowHeight: dens.minRow }), [cols.lane, headH, dens.minRow]);
+  const lopts = useMemo(() => ({ laneWidth: cols.lane, headerHeight: headH, compact: true, labeled: true, labelFontSize: 10, nodeWidth: Math.max(40, Math.min(112, cols.lane - 24)), minRowHeight: dens.minRow }), [cols.lane, headH, dens.minRow]);
   const base = useMemo(() => layout(sop, lopts), [sop, lopts]);
   const [rowHeights, setRowHeights] = useState<number[]>([]);
   const lay = useMemo(() => layout(sop, { ...lopts, rowHeights }), [sop, lopts, rowHeights]);
@@ -125,15 +152,58 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
   const ctxFor = (page: number, w: number, h: number): PageCtx => ({ sop, pw: w, ph: h, page, total, printedBy, printDate });
   const widest = Math.max(cover.w, pw);
 
+  const [hintGone, setHintGone] = useState(false);
+  useEffect(() => {
+    try { setHintGone(localStorage.getItem("sop-hint-dashed") === "1"); } catch { /* penyimpanan tidak tersedia */ }
+  }, []);
+  const dismissHint = () => {
+    setHintGone(true);
+    try { localStorage.setItem("sop-hint-dashed", "1"); } catch { /* abaikan */ }
+  };
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
+  const docRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  const [zoom, setZoom] = useState<number | "fit">("fit");
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, (el.clientWidth - 2) / widest)));
+    const ro = new ResizeObserver(() => setFit(Math.max(MIN_SCALE, Math.min(1, (el.clientWidth - 2) / widest))));
     ro.observe(el);
     return () => ro.disconnect();
   }, [widest]);
+  const scale = zoom === "fit" ? fit : zoom;
+  const stepZoom = (dir: -1 | 1) => {
+    const cur = scale;
+    const next = dir > 0 ? ZOOM_STEPS.find((z) => z > cur + 0.005) : [...ZOOM_STEPS].reverse().find((z) => z < cur - 0.005);
+    if (next) setZoom(next);
+  };
+
+  /* Sorot bagian Dasar SOP yang sedang diedit */
+  const activeLabel = activeField ? BASIS_LABEL[activeField as keyof SopMeta] : undefined;
+  useEffect(() => {
+    const rows = docRef.current?.querySelectorAll<HTMLElement>(".sop-basis-row") ?? [];
+    rows.forEach((row) => {
+      const label = row.children[1]?.textContent?.trim().toLowerCase();
+      if (syncPage === "basis" && activeLabel && label === activeLabel.toLowerCase()) row.setAttribute("data-active", "");
+      else row.removeAttribute("data-active");
+    });
+  }, [syncPage, activeLabel, sections]);
+
+  /* Gulir kertas ke halaman (dan bagian) yang sedang diedit. Hanya bila pratinjau berada di panel yang bisa digulir sendiri. */
+  useEffect(() => {
+    if (!syncPage) return;
+    const doc = docRef.current;
+    if (!doc) return;
+    const page = doc.querySelectorAll<HTMLElement>(":scope > .sop-page")[syncPage === "basis" && basisPresent ? 1 : 0];
+    if (!page) return;
+    const target = doc.querySelector<HTMLElement>(".sop-basis-row[data-active]") ?? page;
+    let sc: HTMLElement | null = doc.parentElement?.parentElement ?? null;
+    while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
+    if (!sc || sc === document.body || sc === document.documentElement) return;
+    const top = target.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 56;
+    sc.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syncPage, activeLabel]);
 
   const cell = (col: number, row: number, content: ReactNode, key: string) => (
     <div key={key} className="sop-cell" style={{ gridColumn: col, gridRow: row }}>{content}</div>
@@ -157,9 +227,10 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
           ? `@page { size: A4 landscape; margin: 0; } @page sop-portrait { size: A4 portrait; margin: 0; }`
           : `@page { size: A4 portrait; margin: 0; }`}
       </style>
-      {hasMissingIdentity && (
-        <p className="no-print" style={{ maxWidth: widest, margin: "0 auto 12px", padding: "8px 12px", borderRadius: 8, background: "var(--color-decision-soft)", color: "var(--color-decision)" }}>
-          Penanda bergaris putus pada pratinjau adalah pengingat isian dan tidak ikut dicetak.
+      {hasMissingIdentity && !hintGone && (
+        <p className="no-print flex items-start justify-between gap-3 rounded-lg bg-head px-3 py-2 text-sm text-ink" style={{ maxWidth: widest, margin: "0 auto 12px" }}>
+          <span>Penanda bergaris putus adalah pengingat isian dan tidak ikut dicetak.</span>
+          <button type="button" className="btn btn-quiet min-h-0 shrink-0 p-0" onClick={dismissHint}>Mengerti</button>
         </p>
       )}
 
@@ -182,8 +253,15 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
         ))}
       </div>
 
-      <div ref={wrapRef} className="sop-wrap" style={{ overflow: "hidden" }}>
-        <div className="sop-doc" data-wide={wide || undefined} style={{ zoom: scale }}>
+      <div className={`no-print mb-2 flex${syncPage ? " sticky top-0 z-10" : ""} flex-wrap items-center justify-end gap-1.5 rounded-lg bg-head/95 py-1`} role="group" aria-label="Zoom kertas">
+        <button type="button" className="btn btn-icon" aria-label="Perkecil kertas" title="Perkecil" disabled={scale <= ZOOM_STEPS[0] + 0.005} onClick={() => stepZoom(-1)}>−</button>
+        <span className="min-w-[4.5rem] text-center text-xs text-muted" aria-live="polite">{Math.round(scale * 100)}%{zoom === "fit" ? " · pas" : ""}</span>
+        <button type="button" className="btn btn-icon" aria-label="Perbesar kertas" title="Perbesar" disabled={scale >= ZOOM_STEPS[ZOOM_STEPS.length - 1] - 0.005} onClick={() => stepZoom(1)}>+</button>
+        <button type="button" className="btn" disabled={zoom === "fit"} onClick={() => setZoom("fit")}>Pas lebar</button>
+      </div>
+
+      <div ref={wrapRef} className="sop-wrap" style={{ overflowX: "auto", overflowY: "hidden" }}>
+        <div ref={docRef} className="sop-doc" data-wide={wide || undefined} style={{ zoom: scale }}>
           <CoverPage ctx={ctxFor(1, cover.w, cover.h)} showKop={show.kop} showIdentity={show.identity} showSignature={show.signature} hideEmpty={show.hideEmptyRows} onFix={onFix} ownerName={ownerName} />
           {basisPresent && <BasisPage ctx={ctxFor(2, cover.w, cover.h)} sections={sections} />}
 
@@ -201,7 +279,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
                   <div className="sop-cell sop-head" style={head(1)}>No</div>
                   <div className="sop-cell sop-head" style={head(2)}>Uraian kegiatan</div>
                   <div style={{ gridColumn: 3, gridRow: `1 / span ${idx.length + 1}` }}>
-                    <FlowchartSvg layout={lay} steps={sop.steps} mode="label" mono gridColor="#9aa3b5" rows={[pg.start, pg.end]} groupLabel="Pelaksana" rowLines fontSize={9} ariaLabel={`Flowchart halaman ${pageNumber}`} />
+                    <FlowchartSvg layout={lay} steps={sop.steps} mode="label" mono gridColor="#9aa3b5" rows={[pg.start, pg.end]} groupLabel="Pelaksana" rowLines fontSize={10} ariaLabel={`Flowchart halaman ${pageNumber}`} />
                   </div>
                   {q && (
                     <div className="sop-cell sop-head" style={{ gridColumn: "4 / span 3", gridRow: 1, padding: 0, display: "grid", gridTemplateRows: `${headH / 2}px 1fr`, alignItems: "stretch" }}>
@@ -232,7 +310,7 @@ export default function DocumentPreview({ sop, onFix, ownerName = "", printedBy 
                     ];
                   })}
                 </div>
-                {last && <Legend steps={sop.steps} />}
+                {last && <Legend steps={sop.steps} hasLoop={lay.edges.some((e) => e.back)} />}
                 </div>
                 <PageFooter sop={sop} page={pageNumber} total={total} printedBy={printedBy} printDate={printDate} />
               </section>

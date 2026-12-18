@@ -210,7 +210,7 @@ export function layout(sop: Sop, opts: LayoutOptions = {}): Layout {
   const chan = (r: number) => rows[r].top + 6; // saluran masuk: tepat di atas baris r
   const chanOut = (r: number) => rows[r].top + rows[r].height - 6; // saluran keluar: tepat di bawah baris r (terpisah dari saluran masuk baris berikutnya)
   const fwdX = (lane: number) => (lane + 1) * laneW - margin * 0.3;
-  const backX = (lane: number) => (lane + 1) * laneW - margin * 0.7;
+  const backX = (lane: number) => (lane + 1) * laneW - margin * 0.8; // jalur kembali di tepi luar lajur, terpisah dari jalur maju
 
   const sideClear = (a: NodeBox, b: NodeBox) => {
     if (a.type !== "decision" || a.lane === b.lane) return false;

@@ -105,8 +105,8 @@ test.describe("keyboard dan panduan", () => {
     await startFromTemplate(page);
     await page.getByRole("button", { name: "Mengerti" }).click();
     await bukaTab(page, "Prosedur");
-    await page.getByLabel("Uraian kegiatan").first().click(); // membuka pengaturan langkah 1
-    await page.getByRole("button", { name: "Hapus", exact: true }).first().click();
+    await page.getByLabel(/Uraian langkah \d+/).first().click(); // membuka pengaturan langkah 1
+    await page.getByRole("button", { name: "Hapus langkah", exact: true }).first().click();
     await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(9);
     await page.locator("main").press("Control+z");
     await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(10);

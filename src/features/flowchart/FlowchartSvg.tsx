@@ -75,7 +75,7 @@ export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gri
   return (
     <svg role={onSelect ? "group" : "img"} aria-label={ariaLabel} {...(fit ? { preserveAspectRatio: fit === "slice" ? "xMidYMin slice" : "xMidYMin meet" } : { width: L.width, height })} viewBox={`0 0 ${L.width} ${height}`} style={{ display: "block", maxWidth: fit ? "100%" : "none", fontFamily: "inherit" }}>
       <defs>
-        <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
           <path d="M0,0 L10,5 L0,10 z" fill={INK} />
         </marker>
         <clipPath id={`${markerId}-clip`}>
@@ -124,7 +124,7 @@ export default function FlowchartSvg({ layout: L, steps, mode, mono = false, gri
             <g key={`${e.from}-${e.to}-${i}`}>
               <path d={e.points.map((p, k) => `${k ? "L" : "M"}${p.x},${p.y}`).join(" ")} fill="none" stroke={INK} strokeWidth={1.25} strokeDasharray={e.back ? "4 3" : undefined} markerEnd={`url(#${markerId})`} />
               {e.label && e.labelAt && (
-                <text x={e.labelAt.x} y={e.labelAt.y} textAnchor="middle" fontSize={FONT} fill={INK} stroke="#fff" strokeWidth={3} paintOrder="stroke" fontWeight={500}>
+                <text x={e.labelAt.x} y={e.labelAt.y} textAnchor="middle" fontSize={Math.max(FONT, fontSize)} fill={INK} stroke="#fff" strokeWidth={3.5} paintOrder="stroke" fontWeight={600}>
                   {e.label}
                 </text>
               )}

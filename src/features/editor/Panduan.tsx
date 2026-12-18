@@ -31,7 +31,7 @@ export default function Panduan({ onClose }: { onClose: () => void }) {
         className="pop-card no-print"
         style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 520, padding: 22 }}
       >
-        <h2 id="panduan-judul" className="serif text-xl font-semibold">Tiga langkah awal</h2>
+        <h2 id="panduan-judul" className="text-xl font-semibold">Tiga langkah awal</h2>
         <ol className="mt-3 list-decimal pl-5">
           {LANGKAH.map((t) => <li key={t} className="py-0.5">{t}</li>)}
         </ol>

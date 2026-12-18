@@ -11,11 +11,11 @@ import { tidyAuditDetail, type AuditEntry } from "@/domain/audit";
 import { APPROVAL_STAGES, initialsOf, type DocRecord, type UiPrefs } from "@/store/workspace";
 import { BrandMark } from "../home/SiteHeader";
 import {
+  IconCheck,
   IconChevron,
   IconClock,
   IconCollapseLeft,
   IconComment,
-  IconDashed,
   IconDoc,
   IconFlow,
   IconInfo,
@@ -55,37 +55,10 @@ const SIDE_TABS: { id: SideTab; label: string; Icon: () => React.JSX.Element }[]
 
 const STATUS_LABEL: Record<StatusKind, string> = {
   ok: "lengkap",
-  wr: "perlu dicek",
-  dt: "belum diisi",
+  wr: "perlu diisi",
+  dt: "perlu diisi",
 };
 
-function makeSeededDots() {
-  let s = 7;
-  const rand = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return Array.from({ length: 90 }, (_, i) => ({
-    id: i,
-    cx: Number((rand() * 280).toFixed(1)),
-    cy: Number((rand() * 620).toFixed(1)),
-    r: Number((0.4 + rand() * 0.8).toFixed(2)),
-    o: Number((0.3 + rand() * 0.6).toFixed(2)),
-  }));
-}
-
-const STAR_DOTS = makeSeededDots();
-
-function StatusGlyph({ status }: { status: StatusKind }) {
-  if (status === "ok") return null;
-  return (
-    <span className={cx("flex", status === "wr" ? "k-wr" : "k-dt")} role="img" aria-label={STATUS_LABEL[status]}>
-      {status === "wr" ? <span aria-hidden className="sb-dot-sm" /> : <IconDashed />}
-    </span>
-  );
-}
 
 interface SidebarProps {
   sop: Sop;
@@ -119,7 +92,6 @@ export default function EditorSidebar(props: SidebarProps) {
     sop,
     issues,
     doc,
-    prefs,
     collapsed,
     onToggleCollapse,
     sideTab,
@@ -200,7 +172,7 @@ export default function EditorSidebar(props: SidebarProps) {
       {
         id: "pratinjau",
         label: "Pratinjau dan cetak",
-        hint: issues.length > 0 ? `${plural(issues.length, "masalah")} perlu dicek` : "Siap dicetak",
+        hint: issues.some((i) => i.severity === "error") ? `${issues.filter((i) => i.severity === "error").length} perlu diisi` : issues.length > 0 ? `${issues.length} disarankan` : "Siap dicetak",
         status: printStatus,
         onClick: () => onJumpDoc(issues.length > 0 ? "kelengkapan" : "tampilan"),
       },
@@ -239,13 +211,6 @@ export default function EditorSidebar(props: SidebarProps) {
       data-collapsed={collapsed}
       className="side no-print"
     >
-      {prefs.theme === "space" && (
-        <svg className="sb-dust" viewBox="0 0 280 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {STAR_DOTS.map((d) => (
-            <circle key={d.id} cx={d.cx} cy={d.cy} r={d.r} fill="#fff" fillOpacity={d.o} />
-          ))}
-        </svg>
-      )}
 
       {/* Bilah bawah pada layar HP (< 1024px) */}
       <div role="tablist" aria-label="Bagian editor" className="side-mobile">
@@ -337,9 +302,6 @@ export default function EditorSidebar(props: SidebarProps) {
             </div>
 
             <div className="sb-idn">
-              <span className="sb-idn-title" title={sop.meta.title || "SOP tanpa judul"}>
-                {sop.meta.title || "SOP tanpa judul"}
-              </span>
               <button
                 type="button"
                 className="sb-vb"
@@ -367,8 +329,7 @@ export default function EditorSidebar(props: SidebarProps) {
                     title={t.label}
                     aria-label={`${t.label}${badge ? ` (${badge})` : ""}`}
                   >
-                    <t.Icon />
-                    {active && <span>{t.label}</span>}
+                    <span>{t.label}</span>
                     {badge > 0 && !active && <em className="sb-dot-em" aria-hidden="true" />}
                   </button>
                 );
@@ -397,11 +358,15 @@ export default function EditorSidebar(props: SidebarProps) {
                         <span className="sb-nt">{it.label}</span>
                         <span className="sb-nh">{it.hint}</span>
                       </span>
-                      {it.status !== "ok" && (
-                        <span className="sb-cnt">
-                          <StatusGlyph status={it.status} />
-                        </span>
-                      )}
+                      <span className="sb-cnt">
+                        {it.status === "ok" ? (
+                          <span className="k-ok flex" role="img" aria-label={STATUS_LABEL.ok}>
+                            <IconCheck />
+                          </span>
+                        ) : (
+                          <span className={it.status === "wr" ? "k-wr" : "k-dt"}>{STATUS_LABEL[it.status]}</span>
+                        )}
+                      </span>
                     </button>
                   ))}
 

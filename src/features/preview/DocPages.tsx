@@ -524,8 +524,7 @@ function Approvals({ sop }: { sop: Sop }) {
                     <img src={stamp.signature} alt={`Tanda tangan ${p?.name ?? ""}`.trim()} style={{ maxHeight: 54, maxWidth: "88%", objectFit: "contain", display: "block" }} />
                   ) : stamp ? (
                     <span style={{ border: "1px solid #86efac", background: "#f0fdf4", padding: "2px 6px", borderRadius: 3 }}>
-                      Terverifikasi Elektronik · {formatDate(stamp.at.slice(0, 10))}
-                      {stamp.recordId ? ` (${stamp.recordId})` : ""}
+                      Terverifikasi Elektronik{stamp.recordId ? ` · ${stamp.recordId}` : ""}
                     </span>
                   ) : null}
                 </div>
@@ -745,7 +744,7 @@ export function ProcedureTitle({ sop, number, cont }: { sop: Sop; number: number
   );
 }
 
-export function Legend({ steps }: { steps: Step[] }) {
+export function Legend({ steps, hasLoop = false }: { steps: Step[]; hasLoop?: boolean }) {
   const has = (t: Step["type"]) => steps.some((s) => s.type === t);
   const item = (shape: ReactNode, label: string) => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -755,11 +754,12 @@ export function Legend({ steps }: { steps: Step[] }) {
   );
   const box: CSSProperties = { display: "inline-block", width: 22, height: 11, border: `1px solid ${INK}`, background: "#fff" };
   return (
-    <div style={{ height: LEGEND_H, display: "flex", alignItems: "center", gap: 16, fontSize: "0.75em", color: MUTED, flexWrap: "wrap" }}>
+    <div style={{ height: LEGEND_H, display: "flex", alignItems: "center", gap: 16, fontSize: "0.78em", color: MUTED, flexWrap: "wrap" }}>
       {item(<span style={{ ...box, borderRadius: 6, background: "#e8edf7" }} />, "Mulai / Selesai")}
       {item(<span style={box} />, "Proses / Aktivitas")}
       {has("decision") && item(<span style={{ ...box, width: 13, height: 13, transform: "rotate(45deg) scale(0.8)" }} />, "Keputusan (Ya/Tidak)")}
       {has("document") && item(<span style={box} />, "Dokumen / Formulir")}
+      {hasLoop && item(<span style={{ display: "inline-block", width: 22, borderTop: `1.5px dashed ${INK}` }} />, "Kembali ke langkah sebelumnya")}
       {steps.some((s) => s.controlPoint) && item(<KontrolBadge />, "Titik Kendali Mutu (Wajib Verifikasi Audit)")}
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addActor, addBranch, addStep, changeStepType, duplicateStep, moveStep, removeActor, removeBranch, removeStep } from "./ops";
+import { addActor, addBranch, addStep, changeStepType, duplicateStep, moveStep, moveStepTo, removeActor, removeBranch, removeStep } from "./ops";
 import { SopSchema } from "./sop";
 import { build } from "./testing";
 
@@ -83,5 +83,14 @@ describe("ops", () => {
 
   it("addActor memberi nama berurutan", () => {
     expect(addActor(linear()).actors[2].name).toBe("Pelaksana 3");
+  });
+
+  it("moveStepTo memindahkan ke posisi akhir yang diminta dan membatasi di ujung", () => {
+    expect(moveStepTo(linear(), "s1", 1).steps.map((s) => s.id)).toEqual(["s2", "s1", "s3"]);
+    expect(moveStepTo(linear(), "s3", 0).steps.map((s) => s.id)).toEqual(["s3", "s1", "s2"]);
+    expect(moveStepTo(linear(), "s1", 99).steps.map((s) => s.id)).toEqual(["s2", "s3", "s1"]);
+    const same = linear();
+    expect(moveStepTo(same, "s2", 1)).toBe(same);
+    expect(moveStepTo(same, "tidak-ada", 0)).toBe(same);
   });
 });

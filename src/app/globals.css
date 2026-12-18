@@ -20,8 +20,8 @@
   --text-xs--line-height: 16px;
   --text-sm: 13px;
   --text-sm--line-height: 18px;
-  --text-base: 13px;
-  --text-base--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
   --text-lg: 15px;
   --text-lg--line-height: 21px;
   --text-xl: 18px;
@@ -38,14 +38,14 @@
   --color-line: #d5dbe8;
   --color-line-strong: #8993a3;
   --color-head: #e6ecf5;
-  --color-action: #5b3fe0;
-  --color-action-strong: #462cb8;
+  --color-action: #1f4fd8;
+  --color-action-strong: #173ea8;
   --color-action-soft: #e6edfd;
   --color-decision: #8f5400;
   --color-decision-soft: #fcefd6;
   --color-doc: #0b6b68;
   --color-doc-soft: #dcf1ef;
-  --color-action-bright: #a99bff;
+  --color-action-bright: #8fb0ff;
   --color-ok: #17703f;
   --color-danger: #b3261e;
   --color-danger-soft: #fbe9e7;
@@ -90,6 +90,7 @@ body {
 .label {
   display: block;
   font-size: 13px;
+  font-weight: 500;
   line-height: 18px;
   color: var(--color-muted);
   margin-bottom: 4px;
@@ -233,13 +234,13 @@ textarea.field {
 
 /* ---------- tema & tata letak editor (adaptasi mockup indigo) ---------- */
 .app-root {
-  --sb: #1f1a47;
-  --sb2: #2d2766;
-  --sel: #3a3380;
-  --acc: #5b3fe0;
-  --lt: #d3cff2;
-  --mu: #b2ade3;
-  --hi: #a99bff;
+  --sb: #16213e;
+  --sb2: #22305a;
+  --sel: #2b3c6b;
+  --acc: #1f4fd8;
+  --lt: #d6dde9;
+  --mu: #aab4c8;
+  --hi: #8fb0ff;
 }
 .app-root[data-sidebar-theme="space"] {
   --sb: #0b1022;
@@ -345,16 +346,6 @@ textarea.field {
   }
 }
 
-.sb-dust {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.3) 30%, rgb(0 0 0 / 0.3) 70%, #000);
-  mask-image: linear-gradient(#000, rgb(0 0 0 / 0.3) 30%, rgb(0 0 0 / 0.3) 70%, #000);
-}
 .sb-lr {
   display: flex;
   align-items: center;
@@ -446,7 +437,7 @@ textarea.field {
   justify-content: center;
   gap: 6px;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 8px;
   font: inherit;
   font-weight: 600;
   color: var(--lt);
@@ -461,7 +452,6 @@ textarea.field {
   color: #fff;
 }
 .sb-p.on {
-  padding: 0 14px;
   color: var(--sb);
   background: var(--hi);
 }
@@ -602,7 +592,10 @@ textarea.field {
 }
 .sb-cnt {
   display: flex;
+  flex: none;
   margin-left: auto;
+  padding-left: 6px;
+  font-size: 12px;
   color: var(--mu);
 }
 .sb-dot-sm {
@@ -1435,5 +1428,50 @@ textarea.field {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Bidang yang diatur sistem (Nomor SOP, Versi, dst): jelas tidak bisa disunting */
+.field-locked {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  background: var(--color-paper);
+}
+.field-locked:hover {
+  border-color: var(--color-line-strong);
+}
+
+/* ---- batch 2: editor langkah ---- */
+.btn-danger-solid {
+  color: #fff;
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+.btn-danger-solid:hover:not(:disabled) {
+  background: #8f1d17;
+  border-color: #8f1d17;
+}
+textarea.autogrow {
+  field-sizing: content;
+  min-height: 34px;
+  max-height: 160px;
+  resize: none;
+}
+.step-drop-before {
+  box-shadow: inset 0 3px 0 0 var(--color-action);
+}
+.step-drop-after {
+  box-shadow: inset 0 -3px 0 0 var(--color-action);
+}
+
+/* ---- batch 3: pratinjau kertas ---- */
+.sop-basis-row[data-active] {
+  background: var(--color-action-soft);
+  box-shadow: -4px 0 0 0 var(--color-action);
+}
+@media print {
+  .sop-basis-row[data-active] {
+    background: none !important;
+    box-shadow: none !important;
   }
 }

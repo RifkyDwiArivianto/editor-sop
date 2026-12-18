@@ -7,6 +7,11 @@ const withActors = (n: number, view?: Sop["view"]): Sop => {
   const actors = Array.from({ length: n }, (_, i) => ({ id: `a${i}`, name: `P${i}` }));
   return { ...s, actors, steps: [], view };
 };
+/** SOP dengan satu langkah yang memuat Keterangan, supaya kolom Keterangan dipakai. */
+const withNote = (n: number, view?: Sop["view"]): Sop => {
+  const s = withActors(n, view);
+  return { ...s, steps: [{ id: "s1", type: "process", text: "x", actorId: "a0", next: [], note: "Catatan" }] };
+};
 
 describe("resolveView", () => {
   it("memakai bawaan bila kosong", () => {
@@ -44,10 +49,14 @@ describe("docInfo", () => {
     }
   });
   it("mematikan kolom melebarkan Uraian, bukan lajur melebihi batas", () => {
-    const a = docInfo(withActors(2));
-    const b = docInfo(withActors(2, { show: { quality: false, note: false } }));
+    const a = docInfo(withNote(2));
+    const b = docInfo(withNote(2, { show: { quality: false, note: false } }));
     expect(b.cols.uraian).toBeGreaterThan(a.cols.uraian);
     expect(b.cols.lane).toBeLessThanOrEqual(130);
+  });
+  it("kolom Keterangan yang kosong di semua langkah otomatis tidak dipakai", () => {
+    expect(docInfo(withActors(2)).cols.note).toBe(0);
+    expect(docInfo(withNote(2)).cols.note).toBeGreaterThan(0);
   });
   it("potret dengan banyak pelaksana ditandai sempit atau meluber", () => {
     const i = docInfo(withActors(8, { orientation: "portrait" }));

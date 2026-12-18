@@ -1,5 +1,6 @@
 "use client";
 
+import { IconClose } from "../icons";
 import Link from "next/link";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { cx } from "@/lib/files";
@@ -69,8 +70,8 @@ export default function SettingsDialog({
   const activeTab = SETTINGS_TABS.find((item) => item.id === tab)!;
 
   const themes: { id: SidebarTheme; label: string; bg: string; hi: string }[] = [
-    { id: "plain", label: "Polos", bg: "#1f1a47", hi: "#a99bff" },
-    { id: "space", label: "Luar angkasa", bg: "#0b1022", hi: "#a99bff" },
+    { id: "plain", label: "Polos", bg: "#16213e", hi: "#8fb0ff" },
+    { id: "space", label: "Luar angkasa", bg: "#0b1022", hi: "#8fb0ff" },
   ];
 
   const shortcuts: [string, string][] = [
@@ -214,11 +215,11 @@ export default function SettingsDialog({
           aria-label="Tutup"
           onClick={onClose}
         >
-          ×
+          <IconClose />
         </button>
 
         <div className="mb-5 pr-9">
-          <h2 className="serif text-xl font-semibold">{activeTab.label}</h2>
+          <h2 className="text-xl font-semibold">{activeTab.label}</h2>
           <p className="mt-1 text-sm text-muted">{activeTab.description}</p>
         </div>
 
@@ -262,7 +263,7 @@ export default function SettingsDialog({
             <div className="flex items-center gap-3">
               <span
                 className="sb-av"
-                style={{ width: 44, height: 44, fontSize: 14, background: "#a99bff", color: "#1f1a47" }}
+                style={{ width: 44, height: 44, fontSize: 14, background: "#8fb0ff", color: "#16213e" }}
               >
                 {initials}
               </span>

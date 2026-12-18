@@ -40,7 +40,7 @@ export default function ConflictCheck({ docId, version }: { docId: string; versi
     <section aria-labelledby="conflict-title" className="grid min-w-0 content-start gap-3 rounded-xl bg-surface p-4 @min-[900px]:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 id="conflict-title" className="serif text-xl font-semibold">Kemungkinan tumpang tindih</h3>
+          <h3 id="conflict-title" className="text-xl font-semibold">Kemungkinan tumpang tindih</h3>
           <p className="text-sm text-muted">Dibandingkan dengan SOP terbit di semua departemen. Ini petunjuk, bukan putusan: periksa sendiri sebelum menyetujui.</p>
         </div>
         <button type="button" className="btn" onClick={load} disabled={busy}>{busy ? "Memeriksa…" : "Periksa ulang"}</button>

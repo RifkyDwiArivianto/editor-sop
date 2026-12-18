@@ -5,7 +5,7 @@ import { cx } from "@/lib/files";
 import { DOC_STATUS_LABEL } from "@/domain/sop";
 import { pendingDecisionBy } from "@/store/access";
 import { docStatusOf, formatRelativeDate } from "@/store/workspace";
-import { IconChevron, IconClock, IconFile, IconFolder, IconPeople, IconPlus, IconSearch } from "../icons";
+import { IconChevron, IconClock, IconClose, IconFile, IconFolder, IconPeople, IconPlus, IconSearch } from "../icons";
 import type { PopoversProps } from "./types";
 
 /* ---------- 1. Berkas Popup ---------- */
@@ -159,7 +159,7 @@ export default function FilesPopover({
           </button>
           {longPath && (
             <>
-              <span className="text-xs text-muted">›</span>
+              <span aria-hidden className="text-muted"><IconChevron dir="right" size={12} /></span>
               <button
                 type="button"
                 className="rounded-md border-0 bg-transparent px-1.5 py-1 text-xs text-muted hover:bg-[#eef1f6]"
@@ -174,7 +174,7 @@ export default function FilesPopover({
             const isLast = idx === shownPath.length - 1;
             return (
               <span key={id} className="flex items-center gap-0.5">
-                <span className="text-xs text-muted">›</span>
+                <span aria-hidden className="text-muted"><IconChevron dir="right" size={12} /></span>
                 <button
                   type="button"
                   className={cx(
@@ -212,7 +212,7 @@ export default function FilesPopover({
       {/* Content */}
       <div className="min-h-0 flex-1 overflow-y-auto py-1">
         {creatingFolder && (
-          <div className="mb-1 rounded-lg bg-[#e6edfd] p-1.5">
+          <div className="mb-1 rounded-lg bg-action-soft p-1.5">
             <div className="flex items-center gap-2">
               <span className="text-ink"><IconFolder /></span>
               <input
@@ -253,7 +253,7 @@ export default function FilesPopover({
                   setFolderError("");
                 }}
               >
-                ×
+                <IconClose />
               </button>
             </div>
             {folderError && <p className="mt-1 pl-6 text-xs text-danger">{folderError}</p>}

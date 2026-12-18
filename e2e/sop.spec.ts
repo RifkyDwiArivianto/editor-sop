@@ -11,13 +11,13 @@ test("buat SOP dari template, ubah satu langkah, muat ulang, buka pratinjau ceta
   await bukaTab(page, "Prosedur");
   await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(10);
 
-  const uraian = page.getByLabel("Uraian kegiatan");
+  const uraian = page.getByLabel(/Uraian langkah \d+/);
   await uraian.nth(1).fill("Mengajukan permohonan di loket");
   await expect(page.getByText("Tersimpan di browser ini")).toBeVisible();
 
   await page.reload();
   await bukaTab(page, "Prosedur");
-  await expect(page.getByLabel("Uraian kegiatan").nth(1)).toHaveValue("Mengajukan permohonan di loket");
+  await expect(page.getByLabel(/Uraian langkah \d+/).nth(1)).toHaveValue("Mengajukan permohonan di loket");
 
   await bukaTab(page, "Pratinjau dan cetak");
   await expect(page.locator(".sop-page").first()).toBeVisible();
@@ -36,8 +36,8 @@ test("pemeriksa kelengkapan: masalah ditampilkan, bisa dibuka, dan cetak butuh k
   await expect(page.locator('ol[aria-label="Daftar langkah"] > li')).toHaveCount(10);
 
   // Rusak: jadikan langkah 2 sebuah keputusan; cabangnya belum punya tujuan
-  await page.getByLabel("Uraian kegiatan").nth(1).click(); // membuka pengaturan langkah 2
-  await page.getByLabel("Tipe").selectOption("decision");
+  await page.getByLabel(/Uraian langkah \d+/).nth(1).click(); // membuka pengaturan langkah 2
+  await page.getByLabel("Jenis langkah").selectOption("decision");
   await bukaTab(page, "Pratinjau dan cetak");
   const panel = page.getByRole("region", { name: "Pemeriksaan kelengkapan" });
   await expect(panel).toContainText("cabang yang belum diarahkan");

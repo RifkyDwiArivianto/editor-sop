@@ -127,7 +127,7 @@ export default function ApprovalForm({
     <div className="mx-auto grid max-w-[760px] grid-cols-1 content-start gap-8 @min-[900px]:max-w-[1180px] @min-[900px]:grid-cols-2 @min-[900px]:gap-x-10">
       <header className="flex flex-wrap items-center justify-between gap-3 @min-[900px]:col-span-2">
         <div>
-          <h2 className="serif text-2xl font-semibold">Pengesahan dan revisi</h2>
+          <h2 className="text-2xl font-semibold">Pengesahan dan revisi</h2>
           <p className="text-sm text-muted">Penugasan pemeriksa, cap persetujuan, riwayat versi, dan distribusi.</p>
         </div>
         <span className="rounded-full bg-action-soft px-3 py-1 text-sm font-semibold text-action-strong">{statusLabel}</span>
@@ -153,7 +153,7 @@ export default function ApprovalForm({
       {account && (account.isAdmin || account.role !== "staf") && <ConflictCheck docId={sop.id} version={sop.status} />}
 
       <section className="grid min-w-0 grid-cols-1 content-start gap-4 border-t border-ink pt-3 @min-[900px]:col-start-1 @min-[900px]:row-start-3">
-        <h3 className="serif text-xl font-semibold">Blok pengesahan</h3>
+        <h3 className="text-xl font-semibold">Blok pengesahan</h3>
         <div className="grid grid-cols-1 gap-3">
           <PersonCard label="Disusun oleh · otomatis" name={sop.approval.owner?.name || account?.name || "Belum ditetapkan"} title={sop.approval.owner?.title || account?.title || ""} entries={historyOf(audit, sop.id, sop.approval.owner?.accountId || account?.id)} />
           {reviewed && soleReviewer && (
@@ -214,6 +214,7 @@ export default function ApprovalForm({
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn btn-primary" disabled={actionsDisabled || !account?.hasSignature} onClick={() => { onDecision("approve", reason.trim()); setReason(""); }}>{canReview ? "Setuju dan teruskan" : "Setuju dan terbitkan"}</button>
               <button type="button" className="btn btn-danger" disabled={actionsDisabled || !reason.trim()} onClick={() => { onDecision("reject", reason.trim()); setReason(""); }}>Tolak dan kembalikan ke Draf</button>
+              {!reason.trim() && <p className="basis-full text-xs text-muted">Tulis catatan di atas agar bisa menolak.</p>}
             </div>
           </div>
         )}
@@ -233,17 +234,20 @@ export default function ApprovalForm({
       </section>
 
       <section className="grid min-w-0 grid-cols-1 content-start gap-3 border-t border-ink pt-3 @min-[900px]:col-span-2 @min-[900px]:row-start-4">
-        <h3 className="serif text-xl font-semibold">Riwayat revisi</h3>
+        <h3 className="text-xl font-semibold">Riwayat revisi</h3>
+        {sop.revisions.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-muted">Belum ada versi terbit. Riwayat perubahan muncul di sini setelah SOP ini terbit.</p>
+        ) : (
         <div>
           <table className="w-full table-fixed border-collapse text-sm [&_td]:break-words [&_th]:break-words">
             <colgroup><col className="w-[9%]" /><col className="w-[15%]" /><col className="w-[26%]" /><col className="w-[16%]" /><col className="w-[17%]" /><col className="w-[17%]" /></colgroup>
             <thead><tr className="text-left"><th className="p-2">Versi</th><th className="p-2">Tanggal</th><th className="p-2">Uraian perubahan</th><th className="p-2">Bagian diubah</th><th className="p-2">Dibuat oleh</th><th className="p-2">Disahkan oleh</th></tr></thead>
             <tbody>
               {sop.revisions.map((revision, index) => <tr key={`${revision.version}-${index}`} className="border-t border-line"><td className="p-2">{revision.version}</td><td className="p-2">{revision.date}</td><td className="p-2">{revision.description}</td><td className="p-2">{revision.sections || "–"}</td><td className="p-2">{revision.createdBy}</td><td className="p-2">{revision.approvedBy}</td></tr>)}
-              {sop.revisions.length === 0 && <tr><td colSpan={6} className="p-3 text-center text-muted">Belum ada versi terbit.</td></tr>}
             </tbody>
           </table>
         </div>
+        )}
         {sop.status === "published" && (
           <div className="grid gap-2 rounded-lg bg-surface p-3 @min-[640px]:grid-cols-[minmax(0,1fr)_auto_auto]">
             <input className="field" aria-label="Uraian perubahan versi baru" placeholder="Uraian perubahan wajib" value={revisionDescription} onChange={(e) => setRevisionDescription(e.target.value)} />
@@ -255,9 +259,9 @@ export default function ApprovalForm({
       </section>
 
       <section className="grid min-w-0 grid-cols-1 content-start gap-3 border-t border-ink pt-3 @min-[900px]:col-start-2 @min-[900px]:row-start-3">
-        <div><h3 className="serif text-xl font-semibold">Daftar distribusi</h3><p className="text-sm text-muted">Unit atau jabatan penerima salinan.</p></div>
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-          <input className="field col-span-2" aria-label="Unit atau jabatan penerima" placeholder="Unit / jabatan" value={distributionUnit} disabled={readOnly} onChange={(e) => setDistributionUnit(e.target.value)} />
+        <div><h3 className="text-xl font-semibold">Daftar distribusi</h3><p className="text-sm text-muted">Unit atau jabatan penerima salinan.</p></div>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-2">
+          <input className="field" aria-label="Unit atau jabatan penerima" placeholder="Unit / jabatan" value={distributionUnit} disabled={readOnly} onChange={(e) => setDistributionUnit(e.target.value)} />
           <select className="field" aria-label="Bentuk distribusi" value={distributionForm} disabled={readOnly} onChange={(e) => setDistributionForm(e.target.value as "cetak" | "elektronik")}><option value="elektronik">Elektronik</option><option value="cetak">Cetak</option></select>
           <button type="button" className="btn" disabled={readOnly || !distributionUnit.trim()} onClick={addDistribution}>Tambah</button>
         </div>

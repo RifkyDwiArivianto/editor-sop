@@ -141,8 +141,8 @@ export const IconFlow = () => (
 export const IconSliders = () => (
   <svg {...sm}>
     <path d="M3 5h10M3 11h10" />
-    <circle cx="6" cy="5" r="1.7" fill="var(--sb2, #2d2766)" />
-    <circle cx="10" cy="11" r="1.7" fill="var(--sb2, #2d2766)" />
+    <circle cx="6" cy="5" r="1.7" fill="var(--sb2, #22305a)" />
+    <circle cx="10" cy="11" r="1.7" fill="var(--sb2, #22305a)" />
   </svg>
 );
 
@@ -176,5 +176,11 @@ export const IconMore = () => (
     <circle cx="3.5" cy="8" r="1" fill="currentColor" stroke="none" />
     <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
     <circle cx="12.5" cy="8" r="1" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const IconClose = () => (
+  <svg {...sm}>
+    <path d="M4 4l8 8M12 4l-8 8" />
   </svg>
 );

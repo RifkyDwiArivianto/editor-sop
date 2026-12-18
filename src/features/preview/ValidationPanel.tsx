@@ -27,7 +27,7 @@ export default function ValidationPanel({ issues, onGo, confirming, onPrintAnywa
     const isError = tone === "error";
     return (
       <div className={cx("border-l-4 bg-surface p-4", isError ? "border-l-danger" : "border-l-decision")}>
-        <h3 className="serif text-lg font-semibold">
+        <h3 className="text-lg font-semibold">
           {title} ({items.length})
         </h3>
         <p className="mt-1 text-muted">{subtitle}</p>
@@ -55,7 +55,7 @@ export default function ValidationPanel({ issues, onGo, confirming, onPrintAnywa
   return (
     <section aria-label="Pemeriksaan kelengkapan" className="no-print mb-6 max-w-3xl space-y-4">
       <div>
-        <h2 className="serif text-xl font-semibold">Pemeriksaan kelengkapan</h2>
+        <h2 className="text-xl font-semibold">Pemeriksaan kelengkapan</h2>
         <p className="mt-1 text-muted">
           {publishErrors.length > 0 && `${publishErrors.length} syarat wajib terbit`}
           {publishErrors.length > 0 && auditSuggestions.length > 0 && " · "}

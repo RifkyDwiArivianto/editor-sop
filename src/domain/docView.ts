@@ -102,7 +102,7 @@ export function docInfo(sop: Sop): DocInfo {
   /* lanskap punya ruang lebih: kolom mutu baku dan keterangan dilebarkan agar isian tidak terpotong per suku kata */
   const qBase = portrait ? [62, 42, 62] : [92, 68, 84];
   const quality = view.show.quality ? (qBase.map((v) => Math.round(v * k)) as [number, number, number]) : null;
-  const note = view.show.note ? Math.round((portrait ? 66 : 96) * k) : 0;
+  const note = view.show.note && sop.steps.some((st) => (st.note ?? "").trim() !== "") ? Math.round((portrait ? 66 : 96) * k) : 0;
   const fixed = no + (quality ? quality[0] + quality[1] + quality[2] : 0) + note;
 
   const room = pw - PAD * 2 - 2 - fixed;

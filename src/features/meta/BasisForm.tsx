@@ -3,6 +3,19 @@
 import { useSopStore } from "@/store/sopStore";
 import { uid, type Sop, type SopMeta } from "@/domain/sop";
 import * as ops from "@/domain/ops";
+import { useState, type ReactNode } from "react";
+import { ReqMark } from "./ReqMark";
+
+/** Kelompok opsional dilipat; terbuka sendiri hanya bila sudah ada isinya. */
+function OptionalGroup({ title, initiallyOpen, className, children }: { title: string; initiallyOpen: boolean; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className={className}>
+      <summary className="cursor-pointer text-xl font-semibold">{title} <span className="text-xs font-normal text-muted">Opsional</span></summary>
+      <div className="mt-3 grid gap-4">{children}</div>
+    </details>
+  );
+}
 
 const TEXT_FIELDS: { key: Exclude<keyof SopMeta, "recordingRecords">; label: string; hint?: string }[] = [
   { key: "legalBasis", label: "Dasar hukum / acuan", hint: "Satu acuan per baris" },
@@ -26,34 +39,34 @@ export default function BasisForm({ sop, readOnly = false }: { sop: Sop; readOnl
   return (
     <div className="mx-auto grid max-w-[760px] grid-cols-1 content-start gap-8 @min-[900px]:max-w-[1180px] @min-[900px]:grid-cols-2 @min-[900px]:gap-x-10">
       <header className="@min-[900px]:col-span-2">
-        <h2 className="serif text-2xl font-semibold">Dasar SOP</h2>
+        <h2 className="text-2xl font-semibold">Dasar SOP</h2>
         <p className="text-sm text-muted">Ruang lingkup, acuan, dan sumber daya untuk menjalankan prosedur.</p>
       </header>
 
       <fieldset className="grid min-w-0 grid-cols-1 content-start gap-4 border-t border-ink pt-3">
-        <legend className="serif pr-3 text-xl font-semibold">Maksud</legend>
+        <legend className="pr-3 text-xl font-semibold">Maksud</legend>
         <div>
-          <label className="label" htmlFor="meta-purpose">Tujuan SOP</label>
+          <label className="label" htmlFor="meta-purpose">Tujuan SOP<ReqMark field="purpose" /></label>
           <textarea id="meta-purpose" className="field" rows={3} value={sop.meta.purpose} readOnly={readOnly} onChange={(e) => setMeta("purpose", e.target.value)} />
           <p className="mt-1 text-right text-xs text-muted">{sop.meta.purpose.length} karakter · disarankan 1–3 kalimat</p>
         </div>
         <div>
-          <label className="label" htmlFor="meta-scope">Ruang lingkup</label>
+          <label className="label" htmlFor="meta-scope">Ruang lingkup<ReqMark field="scope" /></label>
           <textarea id="meta-scope" className="field" rows={3} value={sop.meta.scope} readOnly={readOnly} onChange={(e) => setMeta("scope", e.target.value)} />
         </div>
       </fieldset>
 
       <fieldset className="grid min-w-0 grid-cols-1 content-start gap-4 border-t border-ink pt-3">
-        <legend className="serif pr-3 text-xl font-semibold">Acuan</legend>
+        <legend className="pr-3 text-xl font-semibold">Acuan</legend>
         {TEXT_FIELDS.slice(0, 2).map((field) => (
           <div key={field.key}>
-            <label className="label" htmlFor={`meta-${field.key}`}>{field.label}</label>
+            <label className="label" htmlFor={`meta-${field.key}`}>{field.label}<ReqMark field={field.key} /></label>
             <textarea id={`meta-${field.key}`} className="field" rows={3} placeholder={field.hint} value={sop.meta[field.key]} readOnly={readOnly} onChange={(e) => setMeta(field.key, e.target.value)} />
           </div>
         ))}
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="label">Dokumen dan formulir terkait</h3>
+            <div><h3 className="text-xl font-semibold">Dokumen dan formulir terkait</h3><p className="text-sm text-muted">Formulir atau SOP lain yang dipakai di prosedur ini.</p></div>
             <button type="button" className="btn" disabled={readOnly} onClick={() => apply((cur) => ({ ...cur, relatedDocs: [...cur.relatedDocs, { id: uid("rd"), name: "", code: "" }] }))}>Tambah dokumen</button>
           </div>
           {sop.relatedDocs.length === 0 && <p className="text-sm text-muted">Belum ada dokumen terkait.</p>}
@@ -70,16 +83,16 @@ export default function BasisForm({ sop, readOnly = false }: { sop: Sop; readOnl
       </fieldset>
 
       <fieldset className="grid min-w-0 grid-cols-1 content-start gap-4 border-t border-ink pt-3 @min-[900px]:col-span-2">
-        <legend className="serif pr-3 text-xl font-semibold">Pelaksanaan</legend>
+        <legend className="pr-3 text-xl font-semibold">Pelaksanaan</legend>
         {TEXT_FIELDS.slice(2).map((field) => (
           <div key={field.key}>
-            <label className="label" htmlFor={`meta-${field.key}`}>{field.label}</label>
+            <label className="label" htmlFor={`meta-${field.key}`}>{field.label}<ReqMark field={field.key} /></label>
             <textarea id={`meta-${field.key}`} className="field" rows={3} placeholder={field.hint} value={sop.meta[field.key]} readOnly={readOnly} onChange={(e) => setMeta(field.key, e.target.value)} />
           </div>
         ))}
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 className="label">Pencatatan dan pendataan</h3>
+            <div><h3 className="text-xl font-semibold">Pencatatan dan pendataan</h3><p className="text-sm text-muted">Rekaman yang dihasilkan, siapa yang menyimpan, dan berapa lama.</p></div>
             <button type="button" className="btn" disabled={readOnly} onClick={() => apply((cur) => ({ ...cur, meta: { ...cur.meta, recordingRecords: [...cur.meta.recordingRecords, { id: uid("rec"), name: "", responsible: "", location: "", retention: "" }] } }))}>Tambah rekaman</button>
           </div>
           {sop.meta.recordingRecords.length === 0 && <p className="text-sm text-muted">Belum ada rekaman.</p>}
@@ -103,8 +116,7 @@ export default function BasisForm({ sop, readOnly = false }: { sop: Sop; readOnl
         </div>
       </fieldset>
 
-      <fieldset className="grid min-w-0 grid-cols-1 content-start gap-4 border-t border-ink pt-3 @min-[900px]:col-span-2">
-        <legend className="serif pr-3 text-xl font-semibold">Istilah</legend>
+      <OptionalGroup title="Istilah" initiallyOpen={sop.definitions.length > 0} className="min-w-0 border-t border-ink pt-3 @min-[900px]:col-span-2">
         <div className="mb-1 flex items-center justify-between gap-3">
           <p className="text-sm text-muted">Definisi istilah yang digunakan dalam SOP.</p>
           <button type="button" className="btn" disabled={readOnly} onClick={() => apply((cur) => ({ ...cur, definitions: [...cur.definitions, { term: "", meaning: "" }] }))}>Tambah istilah</button>
@@ -116,7 +128,7 @@ export default function BasisForm({ sop, readOnly = false }: { sop: Sop; readOnl
             <button type="button" className="btn btn-danger @max-[560px]:order-2 @max-[560px]:row-start-1 @max-[560px]:col-start-2" disabled={readOnly} aria-label={`Hapus istilah ${index + 1}`} onClick={() => apply((cur) => ({ ...cur, definitions: cur.definitions.filter((_, i) => i !== index) }))}>Hapus</button>
           </div>
         ))}
-      </fieldset>
+      </OptionalGroup>
     </div>
   );
 }
