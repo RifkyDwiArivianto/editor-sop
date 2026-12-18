@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { accountById, approverCandidates, needsReviewer, reviewerCandidates, type Account } from "@/domain/accounts";
+import { accountById, approverCandidates, needsReviewer, reviewerCandidates, type Account, isInactiveAccount } from "@/domain/accounts";
 import type { AuditEntry, AuditKind } from "@/domain/audit";
 import type { Sop } from "@/domain/sop";
 import ConflictCheck from "./ConflictCheck";
@@ -224,7 +224,11 @@ export default function ApprovalForm({
           </div>
         )}
         {sop.status !== "draft" && !canReview && !canApprove && (
-          <p className="text-sm text-muted">Isi dokumen terkunci selama proses persetujuan.{waiting ? ` Menunggu keputusan ${waiting.name} (${sop.status === "review" ? "pemeriksa" : "pengesah"}).` : ""}{account ? ` Anda masuk sebagai ${account.name}.` : ""}</p>
+          <p className="text-sm text-muted">Isi dokumen terkunci selama proses persetujuan.{waiting
+            ? waiting.accountId && isInactiveAccount(waiting.accountId)
+              ? ` Akun ${waiting.name} sudah nonaktif. SOP menunggu ${sop.status === "review" ? "Manager departemen yang sama" : "Direktur"} pengganti; setelah admin membuat akunnya, tahap ini diteruskan otomatis.`
+              : ` Menunggu keputusan ${waiting.name} (${sop.status === "review" ? "pemeriksa" : "pengesah"}).`
+            : ""}{account ? ` Anda masuk sebagai ${account.name}.` : ""}</p>
         )}
       </section>
 

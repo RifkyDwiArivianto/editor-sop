@@ -22,6 +22,7 @@ export const AUDIT_KINDS = [
   "exported",
   "imported",
   "owner-transferred",
+  "decider-replaced",
 ] as const;
 export type AuditKind = (typeof AUDIT_KINDS)[number];
 

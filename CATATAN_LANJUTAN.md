@@ -327,4 +327,23 @@ Pemeriksaan: typecheck, lint, `next build` bersih; 262 tes Vitest lulus; 10 uji 
 - Tim & Akses (`ShareDialog`) menandai anggota yang akunnya sudah tidak aktif dengan "· nonaktif" (`isInactiveAccount` di `domain/accounts.ts`; hanya bila direktori akun sudah dimuat, supaya tidak salah menandai). Ini juga menangani sisa dari akun yang dinonaktifkan **sebelum** perbaikan ini (tidak dibersihkan mundur; pemilik SOP bisa mencabutnya dengan tombol ×).
 - Tes: 3 tes unit `revokeSharesOf` (cabut + audit, tidak menyentuh milik sendiri/izin orang lain, lewati pemeriksa yang ditunggu) dan 1 uji integrasi pada database sungguhan.
 
-**Belum:** pembersihan mundur untuk akun yang sudah nonaktif sebelum perbaikan ini (cukup tandai "nonaktif" dan cabut manual, atau nonaktifkan-lalu-aktifkan tidak tersedia di aplikasi); pemeriksa/pengesah nonaktif pada SOP yang sedang ditunggu tetap macet sampai SOP ditolak atau ditarik oleh pemilik.
+**Belum:** pembersihan mundur untuk akun yang sudah nonaktif sebelum perbaikan sesi 8 (cukup tandai "nonaktif" dan cabut manual). ~~Pemeriksa/pengesah nonaktif pada SOP yang sedang ditunggu tetap macet~~ **Diselesaikan di sesi 9** (di bawah).
+
+
+### Pemeriksa/pengesah nonaktif: menunggu pengganti berjabatan sama (17 Des 2026, sesi lanjutan 9)
+Pemeriksaan: typecheck, lint, `next build` bersih; 267 tes Vitest lulus; 11 uji integrasi lulus pada MariaDB + server sungguhan.
+
+**Aturan [pengguna]:** bila pemeriksa atau pengesah yang sedang ditunggu akunnya dinonaktifkan, SOP **menunggu pengganti berjabatan sama**; tidak boleh digantikan peran lain. Contoh: Manager Keuangan nonaktif, SOP menunggu Manager Keuangan baru; pengesah nonaktif, SOP menunggu Direktur baru.
+
+**Masalah sebelumnya:** pemeriksa/pengesah terikat ke satu akun (`approval.reviewer/approver.accountId`) dan `decide()` hanya menerima akun itu, jadi Manager/Direktur baru tidak bisa melanjutkan; Direktur baru bahkan tidak bisa melihat SOP-nya (akses Direktur hanya ke versi terbit, kecuali ditunjuk/dibagikan).
+
+**Perbaikan [aktual, tes]:** `server/rebind.ts: rebindPendingDeciders`, dijalankan lewat `server/reconcile.ts` setiap daftar akun berubah:
+- Dipicu saat akun **dinonaktifkan** (`PATCH /api/accounts/[id] {active:false}`, setelah pencabutan izin tim) dan saat akun **dibuat** (`POST /api/accounts`, kecuali peran staf).
+- Untuk SOP berstatus `review`/`approved` yang pemeriksa/pengesahnya sudah tidak aktif: kandidat pengganti memakai aturan yang sama dengan pemilihan awal (`reviewerCandidates`: Manager departemen pemilik SOP; `approverCandidates`: Direktur), non-admin, bukan pemilik, dan bukan orang yang sudah menjabat tahap lain.
+- **Tepat satu kandidat** → tahap itu dialihkan: nama di dokumen/lembar pengesahan, izin lihat otomatis untuk pengganti (izin lama yang nonaktif dicabut), antrean keputusan, dan audit `decider-replaced` (dicatat server). Status SOP tidak berubah; pengganti langsung bisa menyetujui/menolak.
+- **Nol kandidat** → SOP tetap menunggu. **Lebih dari satu kandidat** → tidak dipilihkan sepihak; tetap menunggu (cara keluar: pemilik menarik pengajuan lalu memilih pemeriksa dari daftar).
+- Ditegakkan dan diuji: Manager departemen lain, Direktur untuk tahap pemeriksaan, staf, admin berperan Manager, dan Manager untuk tahap pengesahan semuanya **tidak** bisa menggantikan (diuji satu per satu; satu mutasi sementara pada aturan kandidat terbukti tertangkap setelah tes diperketat).
+- Layar Pengesahan menampilkan "Akun X sudah nonaktif. SOP menunggu Manager departemen yang sama / Direktur pengganti; setelah admin membuat akunnya, tahap ini diteruskan otomatis." (UI belum dicoba di browser.)
+- Uji integrasi (database sungguhan): pengesah seed dinonaktifkan → SOP tetap `approved` menunggu; Manager baru dibuat → tidak menggantikan; Direktur baru dibuat → pengesah berganti otomatis, SOP tampil di antreannya, ia mengesahkan hingga `published`.
+
+**Batas:** pengalihan terjadi saat akun dinonaktifkan atau dibuat, bukan terus-menerus; bila pengganti sudah ada sebelum fitur ini dipasang atau pembersihan gagal (best-effort), jalankan dengan menonaktifkan/membuat akun lain atau lewat perubahan akun berikutnya (belum ada tombol "periksa ulang" manual). Departemen pemilik yang ditinjau adalah `ownerDepartmentId` dokumen.

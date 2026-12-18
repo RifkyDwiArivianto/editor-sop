@@ -3,6 +3,7 @@ import { DEPARTMENTS } from "@/domain/accounts";
 import { accountFromRequest } from "@/server/auth";
 import { createAccount, isAccountRole, listAccounts } from "@/server/accounts";
 import { guard } from "@/server/http";
+import { reconcileAfterAccountChange } from "@/server/reconcile";
 
 export const runtime = "nodejs";
 
@@ -55,7 +56,9 @@ async function create(request: NextRequest) {
       departmentId,
       password,
     });
-    return NextResponse.json({ account }, { status: 201 });
+    /* akun baru bisa menjadi pengganti Manager/Direktur nonaktif pada SOP yang sedang menunggu */
+    const reconciled = role === "staf" ? null : await reconcileAfterAccountChange(current);
+    return NextResponse.json({ account, ...(reconciled ? { deciderReplaced: reconciled.deciderReplaced } : {}) }, { status: 201 });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "ER_DUP_ENTRY") {
       return NextResponse.json({ error: "Email tersebut sudah digunakan." }, { status: 409 });

@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { deactivateAccount, listAccounts, resetPassword, setTitle } from "@/server/accounts";
 import { accountFromRequest } from "@/server/auth";
 import { guard } from "@/server/http";
-import { revokeSharesOf } from "@/server/transfer";
-import { readWorkspace, writeWorkspace } from "@/server/workspace";
-import { migrateWorkspace } from "@/store/workspaceLogic";
-import type { PublicAccount } from "@/server/accounts";
+import { reconcileAfterAccountChange } from "@/server/reconcile";
 
 export const runtime = "nodejs";
 
@@ -29,7 +26,7 @@ async function handle(request: NextRequest, id: string) {
   if (body?.active === false) {
     if (target.isAdmin) return fail(422, "Akun admin tidak bisa dinonaktifkan dari aplikasi.");
     await deactivateAccount(id);
-    return NextResponse.json({ ok: true, ...(await cleanUpShares(id, current)) });
+    return NextResponse.json({ ok: true, ...(await reconcileAfterAccountChange(current, id)) });
   }
   if (typeof body?.password === "string") {
     if (body.password.length < 12) return fail(400, "Kata sandi minimal 12 karakter.");
@@ -41,20 +38,3 @@ async function handle(request: NextRequest, id: string) {
   return NextResponse.json({ account: await setTitle(id, title) });
 }
 
-/** Mencabut izin tim akun yang baru dinonaktifkan di SOP orang lain. Gagal di sini tidak membatalkan penonaktifan: sisanya ditandai "nonaktif" di Tim & Akses. */
-async function cleanUpShares(accountId: string, admin: PublicAccount): Promise<{ sharesRemovedFrom: number; sharesKept: number }> {
-  try {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const current = await readWorkspace();
-      if (!current.workspace) break;
-      const result = revokeSharesOf(migrateWorkspace(current.workspace), accountId, admin);
-      if (result.removed.length === 0) return { sharesRemovedFrom: 0, sharesKept: result.kept.length };
-      if (await writeWorkspace(JSON.stringify(result.workspace), current.revision)) {
-        return { sharesRemovedFrom: result.removed.length, sharesKept: result.kept.length };
-      }
-    }
-  } catch {
-    /* penonaktifan sudah berhasil; pembersihan bisa dilihat dari penanda "nonaktif" */
-  }
-  return { sharesRemovedFrom: 0, sharesKept: 0 };
-}

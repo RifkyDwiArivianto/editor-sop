@@ -32,7 +32,7 @@ const VIEW_ONLY_LOCKED_FIELDS: readonly (keyof DocRecord)[] = [
 ];
 
 /** dicatat hanya oleh server (/api/approval dan /api/orphans), tidak dipercaya dari klien */
-const APPROVAL_AUDIT_KINDS = new Set(["submitted", "approved", "rejected", "withdrawn", "published", "obsolete", "owner-transferred"]);
+const APPROVAL_AUDIT_KINDS = new Set(["submitted", "approved", "rejected", "withdrawn", "published", "obsolete", "owner-transferred", "decider-replaced"]);
 
 const NON_OWNER_LOCKED_FIELDS: readonly (keyof DocRecord)[] = [
   "number",

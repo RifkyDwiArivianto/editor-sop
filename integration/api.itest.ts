@@ -133,6 +133,53 @@ describe("persetujuan berjenjang pada database sungguhan", () => {
   });
 });
 
+describe("pengesah nonaktif: menunggu pengganti berjabatan sama", () => {
+  it("SOP tetap menunggu; Manager baru tidak boleh menggantikan Direktur; Direktur baru meneruskan dan bisa mengesahkan", async () => {
+    const admin = await login(ADMIN.email, ADMIN.password);
+    const ws0 = (await getWs(admin.cookie)).json.workspace;
+    const doc = Object.values(ws0.docs).find((d) => activeSop(d).status === "approved");
+    expect(doc, "seed harus memuat SOP berstatus approved (menunggu pengesah)").toBeTruthy();
+    const oldApprover = activeSop(doc!).approval.approver!;
+    const submittedAt = activeSop(doc!).approval.submittedAt ?? null;
+    const approverOf = async () => activeSop((await getWs(admin.cookie)).json.workspace.docs[doc!.id]).approval.approver?.accountId;
+
+    // 1) pengesah dinonaktifkan: SOP tetap menunggu, tidak berpindah ke siapa pun
+    const off = await call<{ waitingForReplacement: number }>("PATCH", `/api/accounts/${oldApprover.accountId}`, { cookie: admin.cookie, body: { active: false } });
+    expect(off.status).toBe(200);
+    expect(off.json.waitingForReplacement).toBeGreaterThan(0);
+    expect(await approverOf()).toBe(oldApprover.accountId);
+
+    // 2) Manager baru (peran lain) tidak boleh menggantikan Direktur
+    const manager = await call<{ deciderReplaced?: number }>("POST", "/api/accounts", {
+      cookie: admin.cookie,
+      body: { name: "Manager Uji", email: "manager.uji@uji.id", title: "Manager Uji", role: "kepala-bagian", departmentId: "keu", password: "ManagerUji-2026-xyz" },
+    });
+    expect(manager.status, JSON.stringify(manager.json)).toBe(201);
+    expect(manager.json.deciderReplaced ?? 0).toBe(0);
+    expect(await approverOf()).toBe(oldApprover.accountId);
+
+    // 3) Direktur baru: tahap pengesahan dialihkan otomatis
+    const director = await call<{ account: { id: string }; deciderReplaced?: number }>("POST", "/api/accounts", {
+      cookie: admin.cookie,
+      body: { name: "Direktur Pengganti", email: "direktur.baru@uji.id", title: "Direktur", role: "kepala-divisi", departmentId: null, password: "DirekturBaru-2026-xyz" },
+    });
+    expect(director.status, JSON.stringify(director.json)).toBe(201);
+    expect(director.json.deciderReplaced).toBeGreaterThan(0);
+    expect(await approverOf()).toBe(director.json.account.id);
+    const after = (await getWs(admin.cookie)).json.workspace;
+    expect(after.audit.some((e) => e.kind === "decider-replaced" && e.docId === doc!.id)).toBe(true);
+    expect(after.docs[doc!.id].shares.some((s) => s.accountId === director.json.account.id)).toBe(true);
+
+    // 4) Direktur baru melihat SOP-nya dan mengesahkan
+    const fresh = await login("direktur.baru@uji.id", "DirekturBaru-2026-xyz");
+    expect((await call("PUT", "/api/accounts/me/signature", { cookie: fresh.cookie, body: { signature: SIGNATURE } })).status).toBe(200);
+    expect((await getWs(fresh.cookie)).json.workspace.docs[doc!.id]).toBeTruthy();
+    const decision = await call<{ workspace: WorkspaceState }>("POST", "/api/approval", { cookie: fresh.cookie, body: { docId: doc!.id, action: "approve", seenSubmittedAt: submittedAt } });
+    expect(decision.status, JSON.stringify(decision.json)).toBe(200);
+    expect(activeSop(decision.json.workspace.docs[doc!.id]).status).toBe("published");
+  });
+});
+
 describe("penomoran dan aturan integritas melalui API", () => {
   const fresh = (account: Account, id: string, year = 2026) => addNewDoc(emptyWorkspace(), createEmptySop(id), account, null, year);
   const submitDoc = async (cookie: string, account: Account, added: ReturnType<typeof fresh>, forceNumber?: string) => {
