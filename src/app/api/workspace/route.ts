@@ -37,7 +37,7 @@ export const PUT = (request: NextRequest) =>
     }
     const updated = applyWorkspaceUpdate(current.workspace, ws, account);
     if (!updated.ok) return NextResponse.json({ error: updated.error }, { status: updated.status });
-    if (await writeWorkspace(JSON.stringify(updated.workspace), base)) return NextResponse.json({ revision: base + 1 });
+    if (await writeWorkspace(JSON.stringify(updated.workspace), base)) return NextResponse.json({ revision: base + 1, ...(updated.adjusted ? { adjusted: true } : {}) });
     const latest = await readWorkspace();
     return NextResponse.json({ workspace: filterWorkspaceForAccount(latest.workspace, account), revision: latest.revision }, { status: 409 });
   });

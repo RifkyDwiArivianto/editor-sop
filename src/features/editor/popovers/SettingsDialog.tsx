@@ -8,6 +8,7 @@ import { DEPARTMENTS, ROLE_LABEL, type AccountRole } from "@/domain/accounts";
 import type { PopoversProps } from "./types";
 import SignaturePad from "./SignaturePad";
 import AccountManager from "./AccountManager";
+import OrphanDocs from "./OrphanDocs";
 
 const SETTINGS_TABS = [
   { id: "appearance", label: "Tampilan", description: "Atur tampilan sidebar aplikasi." },
@@ -62,6 +63,7 @@ export default function SettingsDialog({
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
+  const [orphanTick, setOrphanTick] = useState(0);
   const profileChanged = profileName.trim() !== accountName;
   const initials = initialsOf(accountName);
   const activeTab = SETTINGS_TABS.find((item) => item.id === tab)!;
@@ -299,11 +301,12 @@ export default function SettingsDialog({
             {isAdmin && (
               <section className="rounded-lg border border-line bg-surface p-3 text-xs">
                 <h3 className="text-sm font-semibold">Hak admin</h3>
-                <p className="mt-1"><b>Bisa:</b> membuat akun, mengubah jabatan, mengatur kata sandi sementara, menonaktifkan akun, membaca semua SOP (tanpa menyunting), dan memakai Pemeriksaan kemiripan.</p>
+                <p className="mt-1"><b>Bisa:</b> membuat akun, mengubah jabatan, mengatur kata sandi sementara, menonaktifkan akun, mengalihkan SOP milik akun nonaktif, membaca semua SOP (tanpa menyunting), dan memakai Pemeriksaan kemiripan.</p>
                 <p className="mt-1"><b>Tidak bisa:</b> membuat atau menghapus SOP, serta memeriksa atau mengesahkan SOP. Pengesah harus akun Direktur non-admin.</p>
               </section>
             )}
-            {isAdmin && <AccountManager onChanged={onAccountsChanged} />}
+            {isAdmin && <AccountManager onChanged={async () => { await onAccountsChanged(); setOrphanTick((tick) => tick + 1); }} />}
+            {isAdmin && <OrphanDocs reloadKey={orphanTick} />}
             {isAdmin && (
               <section className="border-t border-line pt-4">
                 <h3 className="text-sm font-semibold">Buat akun pengguna</h3>

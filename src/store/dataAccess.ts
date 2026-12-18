@@ -34,7 +34,7 @@ export interface ApprovalRequest {
   seenSubmittedAt: string | null;
 }
 
-interface Stored { workspace: unknown; revision: number }
+interface Stored { workspace: unknown; revision: number; adjusted?: boolean }
 
 /** Sesi habis (401). Dibedakan dari galat lain agar editor bisa mengarahkan ke layar masuk. */
 export class SessionExpiredError extends Error {}
@@ -62,6 +62,14 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   return next;
 }
 
+/** true = server mengubah sesuatu (mis. nomor SOP) setelah simpan terakhir; penarikan berikutnya tidak boleh dilewati. */
+let needsRefresh = false;
+const adjustedListeners = new Set<() => void>();
+export function onServerAdjusted(listener: () => void): () => void {
+  adjustedListeners.add(listener);
+  return () => void adjustedListeners.delete(listener);
+}
+
 async function push(local: WorkspaceState): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const merged = mergeWorkspace(base, local, server);
@@ -71,6 +79,11 @@ async function push(local: WorkspaceState): Promise<void> {
     if (status !== 409) {
       server = merged;
       base = local;
+      /* server memberi nomor SOP yang berbeda dari usulan klien: tarik keadaan terbaru walau revisi tampak sama */
+      if (data.adjusted) {
+        needsRefresh = true;
+        adjustedListeners.forEach((listener) => listener());
+      }
       return;
     }
     server = migrateWorkspace(data.workspace);
@@ -78,8 +91,9 @@ async function push(local: WorkspaceState): Promise<void> {
   throw new Error("Database sedang sibuk. Perubahan akan dicoba lagi pada suntingan berikutnya.");
 }
 
-const errorListeners = new Set<(message: string) => void>();
-export function onSaveError(listener: (message: string) => void): () => void {
+const errorListeners = new Set<(message: string | null) => void>();
+/** Pesan gagal simpan; null = simpan terakhir berhasil (pesan lama tidak berlaku lagi). */
+export function onSaveError(listener: (message: string | null) => void): () => void {
   errorListeners.add(listener);
   return () => void errorListeners.delete(listener);
 }
@@ -109,7 +123,7 @@ export const dataAccess: DataAccess = {
   },
   pullRemote(local, canApply) {
     return enqueue(async () => {
-      const { data } = await api<Stored & { unchanged?: boolean }>(`/api/workspace?since=${revision}`);
+      const { data } = await api<Stored & { unchanged?: boolean }>(needsRefresh ? "/api/workspace" : `/api/workspace?since=${revision}`);
       if (data.unchanged || !data.workspace) return null;
       const incoming = migrateWorkspace(data.workspace);
       const merged = mergeWorkspace(base, local, incoming);
@@ -118,11 +132,15 @@ export const dataAccess: DataAccess = {
       revision = data.revision;
       server = incoming;
       base = incoming;
+      needsRefresh = false;
       return merged;
     });
   },
   saveWorkspace(ws) {
-    return enqueue(() => push(ws)).catch((error: unknown) => {
+    return enqueue(async () => {
+      await push(ws);
+      errorListeners.forEach((listener) => listener(null));
+    }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : "Gagal menyimpan ke database.";
       errorListeners.forEach((listener) => listener(message));
       throw error;

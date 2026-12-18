@@ -82,7 +82,7 @@ function Row({ account, onChanged }: { account: Account; onChanged: () => Promis
       </form>
       {!account.isAdmin && (confirming ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span>Nonaktifkan {account.name}? Akun tidak bisa masuk lagi. SOP yang sedang menunggu akun ini perlu ditarik pemiliknya lalu diajukan ulang.</span>
+          <span>Nonaktifkan {account.name}? Akun tidak bisa masuk lagi. SOP milik akun ini akan muncul di &ldquo;SOP tanpa pemilik&rdquo; untuk dialihkan ke akun lain. SOP yang sedang menunggu keputusan akun ini perlu ditolak atau diputuskan dulu.</span>
           <button type="button" className="btn btn-danger" disabled={busy} onClick={deactivate}>Ya, nonaktifkan</button>
           <button type="button" className="btn" disabled={busy} onClick={() => setConfirming(false)}>Batal</button>
         </div>

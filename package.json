@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "admin:buat": "node scripts/bootstrap-admin.mjs",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mts",
     "e2e": "playwright test"
   },
   "dependencies": {

@@ -74,18 +74,18 @@ export function validate(sop: Sop): Issue[] {
 
   // alur: Mulai / Selesai
   const starts = sop.steps.filter((s) => s.type === "start");
-  if (starts.length === 0) issues.push(err({ code: "no-start", message: "Belum ada langkah bertipe Mulai." }));
+  if (starts.length === 0) issues.push(err({ code: "no-start", message: "Belum ada langkah bertipe Mulai.", section: "prosedur" }));
   if (starts.length > 1) {
-    issues.push(err({ code: "multiple-start", message: `Ada ${starts.length} langkah Mulai; hanya boleh satu.`, stepId: starts[1].id }));
+    issues.push(err({ code: "multiple-start", message: `Ada ${starts.length} langkah Mulai; hanya boleh satu.`, stepId: starts[1].id, section: "prosedur" }));
   }
-  if (!sop.steps.some((s) => s.type === "end")) issues.push(err({ code: "no-end", message: "Belum ada langkah bertipe Selesai." }));
+  if (!sop.steps.some((s) => s.type === "end")) issues.push(err({ code: "no-end", message: "Belum ada langkah bertipe Selesai.", section: "prosedur" }));
 
   // pelaksana
   const unnamed = new Set(sop.actors.filter((a) => a.name.trim() === "").map((a) => a.id));
   const actorIds = new Set(sop.actors.map((a) => a.id));
   for (const s of sop.steps) {
     if (!actorIds.has(s.actorId) || unnamed.has(s.actorId)) {
-      issues.push(err({ code: "actor-unnamed", stepId: s.id, message: `${label(s.id)} belum punya pelaksana yang bernama.` }));
+      issues.push(err({ code: "actor-unnamed", stepId: s.id, message: `${label(s.id)} belum punya pelaksana yang bernama.`, section: "prosedur" }));
     }
   }
 

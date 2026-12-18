@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import mysql from "mysql2/promise";
+import { applySchema } from "../database/schema.mjs";
 
 function loadLocalEnv() {
   try {
@@ -81,20 +82,7 @@ async function main() {
     charset: "utf8mb4",
   });
   try {
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id VARCHAR(64) PRIMARY KEY,
-        name VARCHAR(120) NOT NULL,
-        email VARCHAR(254) NOT NULL UNIQUE,
-        title VARCHAR(120) NOT NULL,
-        role VARCHAR(32) NOT NULL,
-        department_id VARCHAR(64) NULL,
-        password_hash VARCHAR(255) NOT NULL,
-        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
-        is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
+    await applySchema(connection);
     await connection.execute(
       "INSERT INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, 'kepala-divisi', NULL, ?, TRUE)",
       [`u_${randomBytes(12).toString("hex")}`, name, email, title, passwordHash],

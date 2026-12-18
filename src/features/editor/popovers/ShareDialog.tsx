@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { allAccounts } from "@/domain/accounts";
+import { allAccounts, isInactiveAccount } from "@/domain/accounts";
 import { initialsOf, type ShareRole } from "@/store/workspace";
 import type { PopoversProps } from "./types";
 
@@ -87,7 +87,10 @@ export default function ShareDialog({ currentSopTitle, accountName, accountId, d
         {shares.map((s) => (
           <div key={s.id} className="pop-row">
             <span className="sb-av">{s.initials}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+            <span className="min-w-0 flex-1 truncate font-medium">
+              {s.name}
+              {s.accountId && isInactiveAccount(s.accountId) && <span className="ml-1.5 text-xs font-normal text-muted">· nonaktif</span>}
+            </span>
             <div className="ml-auto flex items-center gap-1">
               <select
                 aria-label={`Peran untuk ${s.name}`}

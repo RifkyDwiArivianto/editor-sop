@@ -2,6 +2,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import mysql from "mysql2/promise";
+import { applySchema } from "../database/schema.mjs";
 import { buildReimburseSop, buildSuratLayananSop, overlapAudit, overlapDocRecord } from "./demo-overlap.mjs";
 
 function loadLocalEnv() {
@@ -502,41 +503,12 @@ async function main() {
   });
 
   try {
-    // Pastikan tabel tersedia
-    await conn.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id VARCHAR(64) PRIMARY KEY,
-        name VARCHAR(120) NOT NULL,
-        email VARCHAR(254) NOT NULL UNIQUE,
-        title VARCHAR(120) NOT NULL,
-        role VARCHAR(32) NOT NULL,
-        department_id VARCHAR(64) NULL,
-        password_hash VARCHAR(255) NOT NULL,
-        is_admin BOOLEAN NOT NULL DEFAULT FALSE,
-        is_active BOOLEAN NOT NULL DEFAULT TRUE,
-        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    await conn.query(`
-      CREATE TABLE IF NOT EXISTS workspace_state (
-        singleton_id TINYINT PRIMARY KEY,
-        workspace_json LONGTEXT NOT NULL,
-        revision INT NOT NULL DEFAULT 1,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_preferences (
-        user_id VARCHAR(64) PRIMARY KEY,
-        preferences_json LONGTEXT NOT NULL,
-        last_sop_id VARCHAR(100) NULL,
-        CONSTRAINT fk_user_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
+    // Skema dari satu sumber yang sama dengan aplikasi (database/schema.mjs)
+    await applySchema(conn);
 
-    // Cari pengesah demo: utamakan akun Direktur (kepala-divisi non-admin); admin hanya cadangan bila tidak ada Direktur
+    // Pengesah demo harus Direktur non-admin: admin dilarang memeriksa/mengesahkan SOP (server/approval.ts), jadi SOP demo akan buntu bila pengesahnya admin
     const [existingAdmins] = await conn.query(
-      "SELECT id, name, email, title, role, department_id FROM users WHERE is_active = TRUE AND (is_admin = TRUE OR role = 'kepala-divisi') ORDER BY (role = 'kepala-divisi' AND is_admin = FALSE) DESC, created_at ASC LIMIT 1",
+      "SELECT id, name, email, title, role, department_id FROM users WHERE is_active = TRUE AND role = 'kepala-divisi' AND is_admin = FALSE ORDER BY created_at ASC LIMIT 1",
     );
     const primaryAdmin = existingAdmins[0]
       ? {
@@ -558,7 +530,7 @@ async function main() {
 
     if (!existingAdmins[0]) {
       await conn.execute(
-        "INSERT IGNORE INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, NULL, ?, TRUE)",
+        "INSERT IGNORE INTO users (id, name, email, title, role, department_id, password_hash, is_admin) VALUES (?, ?, ?, ?, ?, NULL, ?, FALSE)",
         [primaryAdmin.id, primaryAdmin.name, primaryAdmin.email, primaryAdmin.title, primaryAdmin.role, hashPassword(DEMO_PASSWORD)],
       );
     }

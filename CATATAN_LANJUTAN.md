@@ -221,3 +221,110 @@ Pemeriksaan: typecheck, lint, `next build` bersih; 240 tes Vitest lulus. Belum d
 - Peran dan departemen akun tidak bisa diubah (salah buat = nonaktifkan lalu buat dengan email lain).
 - SOP yang sedang menunggu akun yang dinonaktifkan macet sampai pemiliknya menarik pengajuan lalu mengajukan ulang (sudah disebut di konfirmasi UI). Belum ada jalur admin untuk menggantikan pemeriksa/pengesah.
 - Entri audit untuk tindakan admin (buat akun, ubah jabatan, reset kata sandi, nonaktifkan) belum ada; jejak audit saat ini per SOP, bukan per sistem.
+
+### Verifikasi audit Gemini (PDF "Dokumen Google Keep", 6 bagian) dan perbaikannya (16 Des 2026, sesi lanjutan 4)
+Pemeriksaan: typecheck, lint, `next build` bersih; 243 tes Vitest lulus (240 + 3 tes integritas server; ketiganya terbukti gagal bila aturannya dicabut). Belum dicoba di browser/MySQL.
+Cara kerja: setiap klaim yang disentuh dibandingkan dengan kode, bukan dipercaya. Dari sekitar 20 klaim yang saya cek, sekitar 16 benar atau sebagian benar, dan 4 salah atau sudah tidak relevan. Sisanya (sebagian besar Bagian 3, Bagian 1, dan butir ergonomi Bagian 2/6) **belum diverifikasi**: butuh render/browser, bukan pembacaan kode.
+
+**Salah atau tidak relevan (jangan dikerjakan):**
+- "Tanda tangan hanya dijaga di UI": salah di tingkat API. `server/approval.ts:36` menolak `approve` tanpa tanda tangan (422), dan tanda tangan diambil dari database, bukan dari klien. (`decide()` sendiri memang tidak memeriksa; pertahanan berlapis opsional.)
+- "`@page` tidak didefinisikan": salah. Aturannya ada sebagai `<style>` inline di `features/preview/DocumentPreview.tsx:157-158` (A4, margin 0, halaman bernama `sop-portrait`). Auditor hanya mencari di `globals.css`.
+- "`replaceSop()` menelan kegagalan simpan": `dataAccess.saveSop` adalah fungsi kosong (penyimpanan lewat `saveWorkspace`), jadi tidak ada yang gagal. Ini kode mati (masuk daftar redundansi).
+- "Dead-end `revision-description`": hanya mungkin untuk draf v≠1.0 tanpa uraian, sedangkan `createVersion` mewajibkan uraian. Praktis hanya dari data impor/seed; tidak dikerjakan.
+- "Penonaktifan akun tanpa peringatan": sebagian salah. Dialog konfirmasi menyebut dampaknya (SOP yang menunggu perlu ditarik). Yang benar: belum ada daftar SOP mana yang terdampak.
+
+**Benar dan sudah diperbaiki sesi ini [aktual, tes kecuali yang bertanda UI]:**
+1. `DraftsPopover.tsx`: tombol pilih draf `disabled={readOnly || !isCur}` mematikan semua draf yang tidak aktif, jadi pindah draf mustahil. Kini `readOnly || isCur`. (UI, belum dicoba di browser.)
+2. `ApprovalForm.tsx`: versi minor dihitung dengan `parseFloat` (v1.9 → 2.0). Kini memakai `bumpVersion` dari `domain/version.ts` (1.9 → 1.10), sama dengan server.
+3. `ApprovalForm.tsx`: alasan penolakan kini tampil sebagai kotak peringatan di halaman Pengesahan (sebelumnya hanya di dalam "Riwayat"). (UI.)
+4. Pesan gagal simpan: `dataAccess` kini memberi sinyal `null` saat simpan berhasil. Sebelumnya `saveError` tidak pernah dibersihkan, sehingga kegagalan beruntun dengan pesan sama tidak memunculkan pemberitahuan kedua.
+5. `domain/validate.ts`: isu `no-start`, `multiple-start`, `no-end`, `actor-unnamed` kini punya `section: "prosedur"`, jadi klik isu dan tombol "Isi sekarang" bisa menavigasi. (UI.)
+6. `server/workspaceAccess.ts`: `history` hanya boleh bertambah di depan (tidak boleh diubah atau dihapus siapa pun; komentar dari pembaca tetap bisa menambah). `folderId` kini terkunci untuk penyunting non-pemilik. Nomor yang sudah diberikan tidak bisa diubah, juga oleh pemilik. Entri audit `number-assigned` dari klien hanya dipercaya bila nomor itu benar-benar baru diberikan pada pembaruan yang sama.
+7. `scripts/seed-demo.mjs`: pengesah demo kini selalu Direktur non-admin (sebelumnya bisa admin, sehingga SOP demo buntu karena admin dilarang mengesahkan).
+
+**Benar, BELUM diperbaiki (urutan saran; kelompok sistem/database dulu):**
+- ~~Token sesi tidak dicabut saat Keluar~~ **Selesai (sesi 5)**: lihat bagian "Sesi dan penomoran" di bawah.
+- ~~Nomor SOP: server belum menjamin keunikan~~ **Selesai (sesi 5)**: server kini memberi nomor bila usulan klien kosong atau bentrok.
+- `drafts` dikunci satu unit di `merge.ts`: dua penyunting yang mengubah bagian berbeda pada SOP yang sama saling memicu `ConflictError`. Status `resolved` komentar yang diubah bersamaan juga menggagalkan seluruh merge. Perlu merge per langkah/komentar.
+- ~~`database/setup.sql` tanpa DDL tabel; DDL tersebar~~ **Selesai (sesi 6)**: lihat "Skema satu sumber dan uji integrasi" di bawah. (`setup.sql` memang tetap hanya membuat database + user; tabel dibuat `applySchema`.)
+- `SESSION_SECRET` divalidasi saat request pertama, bukan saat server mulai (gagal di tengah request).
+- ~~Draf yatim~~ **Selesai (sesi 7)**: lihat "Alih kepemilikan SOP yatim" di bawah.
+- `createVersion` mewarisi `effectiveAt` dan `reviewAt` versi lama sehingga draf baru langsung memicu peringatan `date-order` (terverifikasi di kode; belum diperbaiki karena perlu keputusan: kosongkan atau minta isi ulang).
+- `lockVersion()` mengunci versi tanpa validasi kelengkapan. `counterKey` sensitif huruf besar/kecil (risiko rendah: kode unit berasal dari config).
+- `ownerName`/`shares[].name` dan metadata pejabat di dokumen tidak ikut berubah saat nama/jabatan akun diubah (kosmetik; untuk SOP yang sudah disahkan memang sengaja tetap).
+- Sisa sessionStorage lokal (`sop:<id>`, `lastId` di `persistence.ts`) tidak dibersihkan saat Keluar dan tidak per akun. Ini juga duplikat dari `dataAccess.lastSopId` (API). Satukan, lalu bersihkan saat logout.
+- Validasi: SOP berstatus `published`/`obsolete` tetap menjalankan aturan kelengkapan (peringatan yang tidak bisa diperbaiki tanpa versi baru); cabang keputusan kembar (`Ya` dan `Tidak` ke tujuan sama) belum diperingatkan.
+
+**Belum diverifikasi, perlu browser/render (jangan anggap benar):** seluruh Bagian 3 (cetak A4, sampul/ketentuan umum terpotong, teks keputusan keluar belah ketupat, konektor antarhalaman, garis koridor bertumpuk, loop ke diri sendiri, legenda paginasi), serta `Ctrl+P` race, `selectedId` setelah Undo, auto-assign pejabat yang mencemari Undo, dan `conflicts.ts` regex rujukan.
+
+**Masuk tahap desain/fitur (bukan bug sistem):** konsistensi `readOnly` vs `disabled`; tombol mutasi tetap tampil saat terkunci; teks panduan tetap tampil saat terkunci; header penuh sesak 1280–1366 px; label status terkunci tampil 3 kali (sidebar, dua lencana top-bar, banner); tombol kanan atas bergeser; popover draf berposisi statis; persetujuan diblokir diam-diam di layar sempit (tambahkan pesan); indikator "Tersimpan" tanpa waktu; Collapse All langkah; konfirmasi hapus pelaksana tanpa nama tujuan; daftar distribusi tanpa cegah duplikat; reset posisi scroll Pengaturan; `Urungkan goresan` tanda tangan; ganti nama/hapus folder; daftar halaman di panel pratinjau; teks teknis di layar Masuk ("server lokal... MySQL"), redirect `?next=` setelah masuk, dan akun demo untuk penguji portofolio (saran: bukan tombol isi-cepat di produksi, tetapi mode demo lewat variabel lingkungan).
+
+
+### Sesi dan penomoran (16 Des 2026, sesi lanjutan 5)
+Keputusan [pengguna meneruskan rekomendasi Gemini: setujui keduanya]: (1) cabut sesi saat Keluar; (2) server menjamin penomoran SOP.
+Pemeriksaan: typecheck, lint, `next build` bersih; 250 tes Vitest lulus. Tes baru terbukti gagal bila logikanya dicabut. Belum dicoba di browser/MySQL; alur "klien menerima nomor dari server" hanya diuji dengan `fetch` palsu.
+
+**1. Sesi dicabut saat Keluar [aktual]**
+- Kolom baru `users.session_version INT NOT NULL DEFAULT 0` (dibuat otomatis oleh `ensureSchema()` untuk database lama; `seed-demo.mjs` tidak perlu diubah karena kolom bernilai bawaan 0).
+- Tanda tangan token kini memuat hash kata sandi dan `session_version` (`server/auth.ts`: `SessionKey`). `POST /api/auth/logout` menaikkan `session_version` akun (`revokeSessions`), jadi semua token lama akun itu, di perangkat mana pun, langsung ditolak. Cookie tetap dihapus walau database tak terjangkau.
+- **Akibat saat dipasang:** format tanda tangan berubah, jadi semua sesi yang sedang berjalan tidak sah; semua orang masuk ulang sekali.
+- **Perilaku yang perlu diketahui:** Keluar di satu perangkat memutus semua perangkat akun itu. Permintaan Keluar tanpa cookie sah (mis. dari situs lain) tidak mencabut apa pun (cookie `SameSite=Lax`).
+- Belum ada tombol "Keluar dari semua perangkat" terpisah (tidak perlu: Keluar sudah begitu).
+
+**2. Penomoran dijamin server [aktual]**
+- Pendekatan: klien tetap menyarankan nomor (supaya SOP baru langsung bernomor di layar), server yang memutuskan. `applyWorkspaceUpdate` memeriksa SOP milik akun penyimpan yang belum bernomor di server: bila nomor usulan kosong atau sudah dipakai SOP mana pun (termasuk departemen lain yang tak terlihat klien, juga nomor di draf dan versi), server memberi nomor berikutnya (`allocateNumber`, tahun server, kode unit dari departemen pemilik) dan menuliskannya di `doc.number`, semua draf, semua versi, dan entri audit SOP itu. Penghitung `counters` ikut naik.
+- Respons PUT membawa `adjusted: true` bila server mengubah nomor. Klien (`dataAccess.push`) lalu menandai `needsRefresh`, dan `useEditorDoc` menarik keadaan terbaru ±0,4 detik kemudian (tanpa `?since=`, karena revisi tampak sama), sehingga nomor di layar berganti ke nomor server. Bila pengguna sedang mengetik, penarikan ditunda dan diulang pada putaran 15 detik.
+- Digabung dengan aturan sesi 4: nomor yang sudah diberikan tidak bisa diubah lagi, sehingga nomor kembar tertutup dari dua sisi.
+- Batas: (a) nomor kosong untuk dokumen lama sudah diisi `migrateWorkspace` lebih dulu (tanpa `adjusted`); bentrok dengan SOP tersembunyi tetap ditangkap. (b) Selama ±0,4 detik hingga 15 detik, layar bisa menampilkan nomor usulan lama pada kejadian bentrok yang jarang; jangan cetak di jendela itu. (c) Tahun nomor memakai jam server, bukan jam klien. (d) Hanya pemilik yang memicu pemberian nomor; penyunting non-pemilik tidak pernah mengubah nomor.
+
+
+### Skema satu sumber dan uji integrasi pada database sungguhan (17 Des 2026, sesi lanjutan 6)
+Pemeriksaan: typecheck, lint, `next build` bersih; 253 tes Vitest lulus; **8 uji integrasi lulus** terhadap MariaDB 10.11 dan server `next start` sungguhan (pertama kalinya alur ini dijalankan di luar tes unit).
+
+**1. Skema satu sumber [aktual]**
+- `database/schema.mjs` (+ `schema.d.mts`) kini satu-satunya definisi tabel: `TABLES` (instalasi baru, lengkap) dan `COLUMNS` (kolom yang ditambahkan belakangan, untuk database lama), dengan `applySchema(db)` yang aman dijalankan berulang. Dipakai oleh `src/server/db.ts` (`ensureSchema`), `scripts/bootstrap-admin.mjs`, dan `scripts/seed-demo.mjs`; tiga salinan lama dihapus (salinan di skrip sudah ketinggalan: tanpa `signature` dan `session_version`).
+- Aturan menambah kolom: tulis di `CREATE TABLE` DAN di `COLUMNS`. `src/server/schema.test.ts` memastikan keduanya konsisten.
+- Diuji di MariaDB nyata sebagai user aplikasi (yang memang tanpa hak `DROP`): instalasi baru lengkap; dijalankan ulang tanpa galat; database bentuk lama (tanpa `signature`, `session_version`, `revision`) naik ke bentuk baru dengan data lama utuh.
+
+**2. Uji integrasi API [aktual, opt-in]**
+- `integration/api.itest.ts` + `vitest.integration.config.mts` + `npm run test:integration` (petunjuk: `integration/README.md`). Tidak ikut `npm test`; mengubah data (menonaktifkan akun demo dll.), jadi hanya untuk database uji.
+- Terbukti pada database dan server sungguhan: pembatasan login (5 gagal lalu 429 + `Retry-After`, akun lain tidak ikut terkunci); Keluar mencabut semua sesi akun; jabatan hanya admin (403 untuk pemilik akun); reset kata sandi membatalkan sesi lama dan mengganti kata sandi; nonaktifkan akun menolak sesi berjalan dan login, admin tidak bisa dinonaktifkan (422); persetujuan berjenjang SOP seed (admin ditolak 422, tanpa tanda tangan ditolak, pengajuan basi 409, pemeriksa lalu Direktur hingga `published`); dua penyusun dengan nomor usulan sama mendapat nomor berbeda (`adjusted: true`) dan semua nomor di database unik; nomor/riwayat/penghapusan SOP dijaga server.
+- Uji ini tidak menemukan bug baru pada kode aplikasi (kegagalan awal semuanya salah di tes: `BASE_URL` bentrok dengan variabel bawaan Vite, dan tipe). Harness diperiksa dengan merusak pencabutan sesi sementara: tes gagal sebagaimana mestinya.
+- Seed pada database kosong terbukti berjalan (10 SOP, 8 akun demo; Bambang kini non-admin; perbaikan seed sesi 4 terbukti).
+
+**Yang TIDAK tercakup (jangan anggap sudah terbukti):** semua tampilan browser (UI, popover, cetak/PDF, flowchart), polling dan merge dua browser sekaligus, `seed-demo.mjs` pada database yang sudah berisi akun lama, MySQL 8 (diuji di MariaDB 10.11; SQL yang dipakai standar), beban/konkurensi nyata.
+
+
+### Alih kepemilikan SOP yatim dan keputusan penyimpanan (17 Des 2026, sesi lanjutan 7)
+Pemeriksaan: typecheck, lint, `next build` bersih; 259 tes Vitest lulus (253 + 6 tes alih kepemilikan, dua mutasi sementara membuktikan tesnya menangkap kesalahan); 9 uji integrasi lulus pada MariaDB + server sungguhan (8 + 1 alih SOP). UI belum dicoba di browser.
+
+**Keputusan [pengguna]:** penyimpanan data SOP **tidak** dipecah per dokumen (risiko perubahan dinilai terlalu besar). Tetap satu baris JSON di `workspace_state`. Mitigasi yang disarankan: backup `mysqldump` berkala (tidak ada riwayat revisi workspace di database), pantau ukuran `workspace_json` (ukur: seed 10 SOP = 87 KB, rata-rata 8,3 KB/SOP; batas praktis dibatasi `max_allowed_packet`, 16 MB di MariaDB uji), dan tinjau ulang bila SOP mencapai ratusan atau penyunting bersamaan >10.
+
+**Masalah:** SOP yang pemiliknya (penyusun) sudah dinonaktifkan tidak bisa diajukan, ditarik, atau direvisi siapa pun: `submitForReview`, `withdraw`, dan `createVersion` hanya mengizinkan `approval.owner`, sedangkan hapus dan pindah kepemilikan ditolak server. (Klaim Gemini bahwa viewer bisa mengajukan SOP orang lain **salah**: pengecekan penyusun ada di `docActions.ts`.)
+
+**Perbaikan [aktual, tes]:**
+- `server/transfer.ts` (`findOrphans`, `transferOrphans`) dan `/api/orphans` (GET daftar SOP tanpa pemilik aktif, per pemilik lama; POST `{fromId, toId}`), hanya admin. Pemilik baru harus akun aktif non-admin yang boleh menyusun SOP; akun asal harus nonaktif.
+- Yang berpindah: `ownerId/ownerName/ownerDepartmentId`, entri "Pemilik" di `shares` (pemilik baru dihapus dari daftar berbagi lain bila sebelumnya penerima izin), dan stempel penyusun (`approval.owner`) di draf berstatus Draf. Entri audit baru `owner-transferred` (dicatat server; ditolak bila dikirim klien).
+- Yang TIDAK diubah: SOP terbit/tidak berlaku, semua versi, dan cap lama. Nama penyusun lama tetap tercatat sebagai riwayat di versi yang sudah disahkan.
+- SOP yang sedang `review`/`approved` **dilewati** (muncul di `skipped`, tampil "sedang diproses" di UI): ada cap penyusun di dokumen. Cara menyelesaikannya: pemeriksa/pengesah memutuskan atau menolak (kembali ke Draf), lalu alihkan lagi.
+- `docActions.createVersion`: pemilik dokumen (`doc.ownerId`) juga boleh membuat versi baru, supaya SOP terbit yang dialihkan bisa direvisi; versi barunya mencatat pemilik baru sebagai penyusun. `restoreVersion` tidak lagi membawa stempel penyusun lama (kalau tidak, ditolak aturan lifecycle server).
+- UI: bagian "SOP tanpa pemilik" di Pengaturan > Akun (admin), muncul hanya bila ada; konfirmasi nonaktifkan akun kini menyebut alur ini; kotak "Hak admin" diperbarui.
+- Dua konsep pemilik tetap ada (`doc.ownerId` dan `approval.owner`); pengalihan menjaganya konsisten untuk draf. Menyatukannya (mis. hanya `doc.ownerId` sebagai wewenang, `approval.owner` hanya cap) tetap ide pembersihan untuk tahap desain/redundansi.
+
+**Batas:** pengalihan per akun asal (semua SOP sekaligus), bukan per dokumen; pemilik baru boleh dari departemen mana pun (departemen dokumen mengikuti pemilik baru, sehingga siapa yang bisa melihatnya sebagai penyelia ikut berubah). Tidak ada tombol "urungkan"; jejaknya ada di audit.
+
+
+### Uji manual draf yatim dan pembersihan tim saat nonaktif (17 Des 2026, sesi lanjutan 8)
+Pemeriksaan: typecheck, lint, `next build` bersih; 262 tes Vitest lulus; 10 uji integrasi lulus pada MariaDB + server sungguhan. UI belum dicoba di browser (hasil uji manual pengguna di bawah).
+
+**Temuan uji manual pengguna (screenshot Pengaturan > Akun, akun "contoh"):**
+1. Akun yang dinonaktifkan tetap tercantum di Tim & Akses SOP milik orang lain (mis. SOP Dewi yang dibagikan ke "contoh") **[kekurangan, diperbaiki]**.
+2. Pada SOP milik akun nonaktif, setelah dialihkan, akun lama hilang dari Tim & Akses **[sesuai rancangan]**: entri "Pemilik" lama diganti pemilik baru; anggota tim lain tetap. Akun lama tetap tercatat di audit dan di cap versi terbit.
+3. Teks konfirmasi nonaktif di screenshot masih versi lama ("...perlu ditarik pemiliknya lalu diajukan ulang"); kode terbaru memuat teks baru yang menyebut "SOP tanpa pemilik". Berarti screenshot diambil dari build yang lebih lama; pastikan menjalankan zip/commit terbaru.
+
+**Perbaikan [aktual, tes]:**
+- `server/transfer.ts: revokeSharesOf` dipanggil oleh `PATCH /api/accounts/[id]` `{active:false}` setelah akun dinonaktifkan: izin tim akun itu (Dapat menyunting/melihat) dicabut di SOP milik orang lain, tiap pencabutan dicatat `share-revoked` oleh admin, penanda `shared` dirapikan. Dilewati bila akun itu pemeriksa/pengesah yang sedang ditunggu pada SOP berstatus review/approved (izin dibutuhkan sampai SOP selesai). SOP milik akun itu sendiri tidak disentuh (ditangani alih kepemilikan). Pembersihan best-effort (3 percobaan): gagal tidak membatalkan penonaktifan. Respons memuat `sharesRemovedFrom` dan `sharesKept`.
+- Tim & Akses (`ShareDialog`) menandai anggota yang akunnya sudah tidak aktif dengan "· nonaktif" (`isInactiveAccount` di `domain/accounts.ts`; hanya bila direktori akun sudah dimuat, supaya tidak salah menandai). Ini juga menangani sisa dari akun yang dinonaktifkan **sebelum** perbaikan ini (tidak dibersihkan mundur; pemilik SOP bisa mencabutnya dengan tombol ×).
+- Tes: 3 tes unit `revokeSharesOf` (cabut + audit, tidak menyentuh milik sendiri/izin orang lain, lewati pemeriksa yang ditunggu) dan 1 uji integrasi pada database sungguhan.
+
+**Belum:** pembersihan mundur untuk akun yang sudah nonaktif sebelum perbaikan ini (cukup tandai "nonaktif" dan cabut manual, atau nonaktifkan-lalu-aktifkan tidak tersedia di aplikasi); pemeriksa/pengesah nonaktif pada SOP yang sedang ditunggu tetap macet sampai SOP ditolak atau ditarik oleh pemilik.

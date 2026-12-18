@@ -194,7 +194,8 @@ export function createVersion(ctx: Ctx, version: string, description: string, se
   const { sop, actor } = ctx;
   const doc = docOf(ctx);
   if (!doc || sop.status !== "published") return fail("Versi baru hanya bisa dibuat dari SOP yang sudah terbit.");
-  if (sop.approval.owner?.accountId !== actor.id) return fail("Hanya pemilik dokumen yang dapat membuat versi baru.");
+  /* pemilik dokumen juga boleh: setelah SOP dialihkan admin, stempel penyusun di versi terbit tetap nama lama (riwayat) */
+  if (sop.approval.owner?.accountId !== actor.id && doc.ownerId !== actor.id) return fail("Hanya pemilik dokumen yang dapat membuat versi baru.");
   if (!description.trim()) return fail("Uraian perubahan wajib diisi.");
   if (!isValidVersion(version) || compareVersions(version, latestVersion(doc, sop)) <= 0) {
     return fail(`Nomor versi harus berbentuk 1.1 dan lebih tinggi dari versi terakhir (${latestVersion(doc, sop)}).`);
@@ -231,7 +232,9 @@ export function restoreVersion(ctx: Ctx, versionId: string): Result {
     meta: { ...ver.sop.meta, version, revisedAt: now.slice(0, 10) },
     approval: {
       /* pemilik tetap pemilik dokumen, bukan pemulih: kalau tidak, pemilik tidak bisa mengajukan draf ini */
-      owner: ctx.sop.approval.owner ?? { accountId: doc.ownerId, name: doc.ownerName, title: "" },
+      owner: ctx.sop.approval.owner?.accountId === doc.ownerId
+        ? ctx.sop.approval.owner
+        : { accountId: doc.ownerId, name: doc.ownerName, title: ctx.actor.id === doc.ownerId ? ctx.actor.title : "" },
       changeDescription: `Memulihkan isi dari v${ver.version}`,
     },
   };

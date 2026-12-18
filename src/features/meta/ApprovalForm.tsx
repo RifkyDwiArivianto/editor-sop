@@ -6,6 +6,7 @@ import type { AuditEntry, AuditKind } from "@/domain/audit";
 import type { Sop } from "@/domain/sop";
 import ConflictCheck from "./ConflictCheck";
 import { partitionIssues, type Issue } from "@/domain/validate";
+import { bumpVersion } from "@/domain/version";
 import { APPROVAL_STAGES } from "@/store/workspace";
 import { useSopStore } from "@/store/sopStore";
 
@@ -113,10 +114,7 @@ export default function ApprovalForm({
   const createVersion = () => {
     const description = revisionDescription.trim();
     if (!description) return;
-    const current = Number.parseFloat(sop.meta.version || "1.0");
-    const version = Number.isFinite(current)
-      ? versionKind === "major" ? `${Math.floor(current) + 1}.0` : `${(current + 0.1).toFixed(1)}`
-      : versionKind === "major" ? "2.0" : "1.1";
+    const version = bumpVersion(sop.meta.version || "1.0", versionKind);
     onCreateVersion(version, description, revisionSections.trim());
     setRevisionDescription("");
     setRevisionSections("");
@@ -134,6 +132,14 @@ export default function ApprovalForm({
         </div>
         <span className="rounded-full bg-action-soft px-3 py-1 text-sm font-semibold text-action-strong">{statusLabel}</span>
       </header>
+
+      {sop.status === "draft" && sop.approval.rejection && (
+        <div role="alert" className="rounded-lg border border-danger bg-danger-soft p-3 text-sm text-danger @min-[900px]:col-span-2">
+          <b>Dikembalikan oleh {sop.approval.rejection.name}{sop.approval.rejection.stage === "review" ? " (pemeriksa)" : " (pengesah)"}.</b>
+          <p className="mt-1 whitespace-pre-wrap text-ink">{sop.approval.rejection.reason}</p>
+          <p className="mt-1 text-xs">Perbaiki SOP lalu ajukan kembali.</p>
+        </div>
+      )}
 
       <ol className={`grid gap-2 ${reviewed ? "grid-cols-4" : "grid-cols-3"} @min-[900px]:col-span-2`} aria-label="Tahap persetujuan">
         {APPROVAL_STAGES.map(([name, who], i) => ({ name, who, i })).filter((s) => reviewed || s.i !== 1).map(({ name, who, i }, n) => (

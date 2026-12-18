@@ -38,7 +38,7 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ error: "Email atau kata sandi tidak cocok." }, { status: 401 });
   }
   recordSuccess(email);
-  const session = createSession(record.account.id, record.passwordHash);
+  const session = createSession(record.account.id, { passwordHash: record.passwordHash, sessionVersion: record.sessionVersion });
   const response = NextResponse.json({ account: record.account });
   response.cookies.set(SESSION_COOKIE, session.token, {
     httpOnly: true,

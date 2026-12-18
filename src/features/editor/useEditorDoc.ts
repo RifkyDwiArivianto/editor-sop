@@ -7,7 +7,7 @@ import type { Account } from "@/domain/accounts";
 import { describeChanges, makeAudit, appendAudit } from "@/domain/audit";
 import { createEmptySop, type Sop } from "@/domain/sop";
 import { accessOf, publishedSopOf } from "@/store/access";
-import { dataAccess, onSaveError, SessionExpiredError, type ApprovalRequest } from "@/store/dataAccess";
+import { dataAccess, onSaveError, onServerAdjusted, SessionExpiredError, type ApprovalRequest } from "@/store/dataAccess";
 import { useSopStore } from "@/store/sopStore";
 import { DEFAULT_UI_PREFS, emptyWorkspace, ensureDocInWorkspace, type UiPrefs, type WorkspaceState } from "@/store/workspace";
 
@@ -248,11 +248,14 @@ export function useEditorDoc(id: string, account: Account | null, sessionReady: 
       }
     };
     const timer = window.setInterval(pull, 15000);
+    /* server memberi nomor SOP yang berbeda dari usulan: tarik segera (setelah status simpan kembali "tersimpan") */
+    const stopAdjusted = onServerAdjusted(() => void window.setTimeout(pull, 400));
     const onVisible = () => void pull();
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => {
       window.clearInterval(timer);
+      stopAdjusted();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };

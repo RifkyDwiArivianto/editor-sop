@@ -50,6 +50,11 @@ export function allAccounts(): Account[] {
   return accountDirectory ?? SAMPLE_ACCOUNTS;
 }
 
+/** true bila direktori akun aktif sudah dimuat dan akun ini tidak ada di dalamnya (nonaktif atau sudah dihapus). Bila direktori belum dimuat: false (tidak tahu). */
+export function isInactiveAccount(id: string): boolean {
+  return accountDirectory !== null && !accountDirectory.some((account) => account.id === id);
+}
+
 export const SHARED_DIVISION_NAME = "Divisi Administrasi";
 
 export const accountById = (id: string | null | undefined): Account | undefined =>

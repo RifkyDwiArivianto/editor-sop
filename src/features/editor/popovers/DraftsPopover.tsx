@@ -93,7 +93,7 @@ export default function DraftsPopover({
                     <button
                       type="button"
                       className="pop-dn"
-                      disabled={readOnly || !isCur}
+                      disabled={readOnly || isCur}
                       onClick={() => onSelectDraft(d.id)}
                     >
                       <b>{d.name}</b>

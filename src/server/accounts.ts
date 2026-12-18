@@ -16,6 +16,7 @@ interface AccountRow extends RowDataPacket {
   password_hash: string;
   is_admin: number | boolean;
   is_active: number | boolean;
+  session_version: number;
   has_signature: number | boolean;
 }
 
@@ -34,30 +35,30 @@ function publicAccount(row: AccountRow): PublicAccount {
   };
 }
 
-export async function findAccountByEmail(email: string): Promise<{ account: PublicAccount; passwordHash: string } | null> {
+export async function findAccountByEmail(email: string): Promise<{ account: PublicAccount; passwordHash: string; sessionVersion: number } | null> {
   await ensureSchema();
   const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, (signature IS NOT NULL) AS has_signature FROM users WHERE email = ? AND is_active = TRUE LIMIT 1",
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE email = ? AND is_active = TRUE LIMIT 1",
     [email.trim().toLowerCase()],
   );
   const row = rows[0];
-  return row ? { account: publicAccount(row), passwordHash: row.password_hash } : null;
+  return row ? { account: publicAccount(row), passwordHash: row.password_hash, sessionVersion: row.session_version } : null;
 }
 
 /** Untuk memeriksa sesi: akun aktif beserta hash kata sandinya (tanda sesi berubah bila kata sandi diganti). */
-export async function findAuthById(id: string): Promise<{ account: PublicAccount; passwordHash: string } | null> {
+export async function findAuthById(id: string): Promise<{ account: PublicAccount; passwordHash: string; sessionVersion: number } | null> {
   await ensureSchema();
   const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
     [id],
   );
-  return rows[0] ? { account: publicAccount(rows[0]), passwordHash: rows[0].password_hash } : null;
+  return rows[0] ? { account: publicAccount(rows[0]), passwordHash: rows[0].password_hash, sessionVersion: rows[0].session_version } : null;
 }
 
 export async function findAccountById(id: string): Promise<PublicAccount | null> {
   await ensureSchema();
   const [rows] = await getPool().execute<AccountRow[]>(
-    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
+    "SELECT id, name, email, title, role, department_id, password_hash, is_admin, is_active, session_version, (signature IS NOT NULL) AS has_signature FROM users WHERE id = ? AND is_active = TRUE LIMIT 1",
     [id],
   );
   return rows[0] ? publicAccount(rows[0]) : null;
@@ -108,6 +109,12 @@ export async function setTitle(id: string, title: string): Promise<PublicAccount
   await ensureSchema();
   await getPool().execute("UPDATE users SET title = ? WHERE id = ? AND is_active = TRUE", [title.trim(), id]);
   return findAccountById(id);
+}
+
+/** Keluar: semua sesi lama akun ini (di perangkat mana pun) tidak berlaku lagi. */
+export async function revokeSessions(id: string): Promise<void> {
+  await ensureSchema();
+  await getPool().execute("UPDATE users SET session_version = session_version + 1 WHERE id = ?", [id]);
 }
 
 /** Admin menetapkan kata sandi sementara. Sesi lama akun itu tidak berlaku lagi (tanda sesi memuat hash kata sandi). */
